@@ -1,7 +1,7 @@
 {
   "name": "nexus-esports-p02",
-  "version": "2.0.0",
-  "description": "NEXUS Esports \u2014 Kibersport turnirlarini boshqarish platformasi (P02) + Admin Panel",
+  "version": "2.1.0",
+  "description": "NEXUS Esports \u2014 Kibersport turnirlarini boshqarish platformasi (P02) + Yashirin /admin panel",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

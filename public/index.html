@@ -7,363 +7,417 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-logo">NX</div>
-      <div>
-        <div class="brand-title">NEXUS ESPORTS <span class="badge-p02">P02</span></div>
-        <div class="brand-sub" id="hdr-tournament-title">CYBER UNIVERSITY CUP 2026</div>
+  <!-- =========================================================
+       1. PUBLIC SITE SHELL (/) — ADMIN PANEL KO'RINMAYDI
+       ========================================================= -->
+  <div id="public-app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">NX</div>
+        <div>
+          <div class="brand-title">NEXUS ESPORTS <span class="badge-p02">P02</span></div>
+          <div class="brand-sub" id="hdr-tournament-title">CYBER UNIVERSITY CUP 2026</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" id="main-nav">
+        <button class="nav-btn active" data-tab="public">Turnir Setkasi & Jadval</button>
+        <button class="nav-btn" data-tab="teams">Jamoalar (8)</button>
+        <button class="nav-btn" data-tab="captain">Sardor Kabineti</button>
+        <button class="nav-btn" data-tab="referee">Hakam Paneli</button>
+      </nav>
+
+      <div class="auth-box">
+        <div id="user-badge" class="user-badge">
+          <span class="role-pill spectator">TOMOSHABIN</span>
+          <span id="current-user-name">Ochiq rejim</span>
+        </div>
+        <button id="btn-open-login" class="btn btn-outline btn-sm">Kirish / Rol tanlash</button>
+        <button id="btn-logout" class="btn btn-danger btn-sm hidden">Chiqish</button>
+      </div>
+    </header>
+
+    <div class="status-strip">
+      <div class="strip-item">
+        <span class="dot live"></span>
+        <span>Jonli sinxronizatsiya (4s)</span>
+      </div>
+      <div class="strip-item">
+        Intizom: <strong id="strip-game">Counter-Strike 2 (5v5)</strong>
+      </div>
+      <div class="strip-item">
+        Format: <strong id="strip-format">Bo3 (2 g‘alabagacha)</strong>
+      </div>
+      <div class="strip-item">
+        Tarkib holati: <strong id="strip-lock" class="text-ok">OCHIQ</strong>
       </div>
     </div>
 
-    <nav class="nav-tabs" id="main-nav">
-      <button class="nav-btn active" data-tab="public">Turnir Setkasi & Jadval</button>
-      <button class="nav-btn" data-tab="teams">Jamoalar (8)</button>
-      <button class="nav-btn" data-tab="captain">Sardor Kabineti</button>
-      <button class="nav-btn" data-tab="referee">Hakam Paneli</button>
-      <button class="nav-btn nav-admin" data-tab="admin">Admin Panel</button>
-    </nav>
+    <main class="container">
+      <!-- TAB 1: PUBLIC BRACKET & SCHEDULE -->
+      <section id="tab-public" class="tab-panel active">
+        <div class="section-head">
+          <div>
+            <h1>Single Elimination — 8 Jamoalik Turnir Setkasi</h1>
+            <p class="muted">Chorak final natijasi tasdiqlanganda g‘olib avtomatik yarim finalga o‘tadi, raqibi esa keyingi o‘yin tugaguncha kutilmoqda holatida turadi.</p>
+          </div>
+          <div class="quick-demo-bar">
+            <span class="muted">Tezkor rol:</span>
+            <button class="btn btn-xs btn-cyan" onclick="quickLogin('hakam@nexus.uz','hakam123','referee')">Hakam</button>
+            <button class="btn btn-xs btn-purple" onclick="quickLogin('sardor@nexus.uz','sardor123','captain')">Sardor</button>
+          </div>
+        </div>
 
-    <div class="auth-box">
-      <div id="user-badge" class="user-badge">
-        <span class="role-pill spectator">TOMOSHABIN</span>
-        <span id="current-user-name">Ochiq rejim</span>
+        <div class="bracket-wrapper" id="bracket-container"></div>
+
+        <div class="card mt-24">
+          <div class="card-header">
+            <h2>Barcha Uchrashuvlar Jadvali</h2>
+            <span class="muted">Jamoa nomiga bosib tarkibni ko‘rishingiz mumkin</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Kod</th>
+                  <th>Bosqich</th>
+                  <th>1-Jamoa</th>
+                  <th>Hisob</th>
+                  <th>2-Jamoa</th>
+                  <th>Vaqt</th>
+                  <th>Holat</th>
+                </tr>
+              </thead>
+              <tbody id="schedule-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: APPROVED TEAMS -->
+      <section id="tab-teams" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h1>Ishtirokchi Jamoalar va Tarkiblar</h1>
+            <p class="muted">Turnirga tasdiqlangan rasmiy 8 ta jamoa va ularning ro‘yxatdan o‘tgan o‘yinchilari.</p>
+          </div>
+        </div>
+        <div class="teams-grid" id="public-teams-grid"></div>
+      </section>
+
+      <!-- TAB 3: CAPTAIN CABINET -->
+      <section id="tab-captain" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h1>Sardor Kabineti (Jamoa va Tarkib Boshqaruvi)</h1>
+            <p class="muted">Jamoa tarkibini shakllantiring va navbatdagi uchrashuv vaqtini kuzating.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2>Mening Jamoam Tarkibi</h2>
+              <span id="cap-lock-badge" class="badge">OCHIQ</span>
+            </div>
+            <div class="form-row">
+              <label>Jamoani tanlang (Demo ko‘rish uchun):</label>
+              <select id="captain-team-select" class="input"></select>
+            </div>
+            <div id="captain-match-banner" class="info-banner mt-12"></div>
+            <div id="captain-roster-list" class="mt-16"></div>
+
+            <form id="form-add-player" class="mt-16 border-top pt-16">
+              <h3>Yangi o‘yinchi qo‘shish</h3>
+              <div class="grid-3 mt-8">
+                <input type="text" id="plr-nick" class="input" placeholder="Nikneym (masalan: CyberAce)" required />
+                <input type="text" id="plr-gameid" class="input" placeholder="Game ID (STEAM_0:1:...)" required />
+                <select id="plr-role" class="input">
+                  <option value="Rifler">Rifler</option>
+                  <option value="AWPer">AWPer</option>
+                  <option value="Entry Fragger">Entry Fragger</option>
+                  <option value="Support">Support</option>
+                  <option value="Zaxira">Zaxira</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary mt-12">+ O‘yinchini tarkibga qo‘shish</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Yangi Jamoa Arizasi Topshirish</h2>
+            </div>
+            <p class="muted">Ariza yuborilgandan so‘ng tashkilotchi tomonidan ko‘rib chiqiladi.</p>
+            <form id="form-register-team" class="mt-12">
+              <div class="grid-2">
+                <div class="form-row">
+                  <label>Jamoa nomi</label>
+                  <input type="text" id="reg-team-name" class="input" placeholder="Masalan: Namangan Lions" required />
+                </div>
+                <div class="form-row">
+                  <label>Teg (3-4 harf)</label>
+                  <input type="text" id="reg-team-tag" class="input" maxlength="4" placeholder="NML" required />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-row">
+                  <label>Sardor F.I.Sh</label>
+                  <input type="text" id="reg-cap-name" class="input" placeholder="Sardor ismi" required />
+                </div>
+                <div class="form-row">
+                  <label>Sardor Email</label>
+                  <input type="email" id="reg-cap-email" class="input" placeholder="sardor@club.uz" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <label>5 nafar asosiy o‘yinchi nikneymlari (vergul bilan)</label>
+                <input type="text" id="reg-players" class="input" value="Lion1, Lion2, Lion3, Lion4, Lion5" required />
+              </div>
+              <button type="submit" class="btn btn-cyan mt-12">Turnirga ariza yuborish</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REFEREE PANEL -->
+      <section id="tab-referee" class="tab-panel">
+        <div class="section-head">
+          <div>
+            <h1>Hakam Paneli — Natijalarni Tasdiqlash (Bo3)</h1>
+            <p class="muted">Faqat haqiqiy Best-of-3 hisoblari (<strong>2:0, 2:1, 0:2, 1:2</strong>) qabul qilinadi. Durang yoki noto‘g‘ri hisob tizim tomonidan rad etiladi.</p>
+          </div>
+        </div>
+
+        <div id="referee-auth-notice" class="warn-banner hidden">
+          Hozir tomoshabin rejimidasiz. Demo uchun <button class="btn btn-xs btn-cyan" onclick="quickLogin('hakam@nexus.uz','hakam123','referee')">Hakam sifatida kirish</button> tugmasini bosing.
+        </div>
+
+        <div class="referee-grid" id="referee-matches-grid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       2. DEDICATED ADMIN PORTAL SHELL (/admin)
+       ========================================================= -->
+  <div id="admin-app" class="hidden">
+    <!-- 2A. ADMIN LOGIN GATE -->
+    <div id="admin-login-gate" class="admin-gate-wrap">
+      <div class="modal-card" style="max-width: 440px;">
+        <div class="brand mb-16">
+          <div class="brand-logo" style="background: linear-gradient(135deg, var(--gold), #d97706);">NX</div>
+          <div>
+            <div class="brand-title">NEXUS ADMIN PORTAL</div>
+            <div class="brand-sub">Faqat turnir tashkilotchisi uchun yopiq bo‘lim</div>
+          </div>
+        </div>
+
+        <form id="form-admin-gate-login">
+          <div class="form-row">
+            <label>Admin Email</label>
+            <input type="email" id="adm-gate-email" class="input" value="admin@nexus.uz" required />
+          </div>
+          <div class="form-row">
+            <label>Parol</label>
+            <input type="password" id="adm-gate-password" class="input" value="admin123" required />
+          </div>
+          <button type="submit" class="btn btn-gold w-full mt-12">Admin Panelga Kirish</button>
+        </form>
+
+        <div class="mt-16 border-top pt-16" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-xs btn-outline" onclick="quickLogin('admin@nexus.uz','admin123')">1-bosishda Demo Admin</button>
+          <a href="/" class="btn btn-xs btn-outline" style="text-decoration:none;">← Asosiy saytga qaytish</a>
+        </div>
       </div>
-      <button id="btn-open-login" class="btn btn-outline btn-sm">Kirish / Rol tanlash</button>
-      <button id="btn-logout" class="btn btn-danger btn-sm hidden">Chiqish</button>
     </div>
-  </header>
 
-  <div class="status-strip">
-    <div class="strip-item">
-      <span class="dot live"></span>
-      <span>Jonli sinxronizatsiya (4s)</span>
-    </div>
-    <div class="strip-item">
-      Intizom: <strong id="strip-game">Counter-Strike 2 (5v5)</strong>
-    </div>
-    <div class="strip-item">
-      Format: <strong id="strip-format">Bo3 (2 g‘alabagacha)</strong>
-    </div>
-    <div class="strip-item">
-      Tarkib holati: <strong id="strip-lock" class="text-ok">OCHIQ</strong>
+    <!-- 2B. AUTHENTICATED ADMIN DASHBOARD -->
+    <div id="admin-dashboard-view" class="hidden">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-logo" style="background: linear-gradient(135deg, var(--gold), #d97706);">NX</div>
+          <div>
+            <div class="brand-title">NEXUS ESPORTS <span class="badge-p02" style="color:var(--gold);border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.15);">ADMIN</span></div>
+            <div class="brand-sub" id="adm-hdr-tournament-title">CYBER UNIVERSITY CUP 2026</div>
+          </div>
+        </div>
+
+        <div class="auth-box">
+          <div class="user-badge">
+            <span class="role-pill ORGANIZER">ORGANIZER</span>
+            <span id="admin-user-name">Bobur Karimov (Admin)</span>
+          </div>
+          <a href="/" class="btn btn-outline btn-sm" style="text-decoration:none;">Asosiy sayt (/)</a>
+          <button id="btn-admin-logout" class="btn btn-danger btn-sm">Chiqish</button>
+        </div>
+      </header>
+
+      <main class="container">
+        <div class="section-head">
+          <div>
+            <h1>Admin / Tashkilotchi Boshqaruv Paneli</h1>
+            <p class="muted">Turnir qoidalari, 8 ta jamoa moderatsiyasi, setka generatori, hisob tahriri va tizim auditi.</p>
+          </div>
+          <button id="btn-demo-reset" class="btn btn-danger">One-Click Demo Reset</button>
+        </div>
+
+        <div class="admin-kpi-grid" id="admin-kpi-grid"></div>
+
+        <div class="subtabs">
+          <button class="subtab-btn active" data-subtab="adm-teams">1. Jamoalar Moderatsiyasi</button>
+          <button class="subtab-btn" data-subtab="adm-bracket">2. Setka & Jadval Boshqaruvi</button>
+          <button class="subtab-btn" data-subtab="adm-settings">3. Turnir Sozlamalari</button>
+          <button class="subtab-btn" data-subtab="adm-referees">4. Hakamlar & Audit Log</button>
+        </div>
+
+        <!-- SUBTAB 1: TEAMS MODERATION -->
+        <div id="adm-teams" class="subtab-panel active">
+          <div class="card">
+            <div class="card-header">
+              <h2>Arizalar va Tasdiqlangan Jamoalar (Setka uchun max 8 ta)</h2>
+            </div>
+            <form id="form-admin-add-team" class="inline-form mb-16">
+              <input type="text" id="adm-new-team-name" class="input" placeholder="Yangi jamoa nomi" required />
+              <input type="text" id="adm-new-team-tag" class="input" maxlength="4" placeholder="TAG" style="max-width:110px" required />
+              <input type="text" id="adm-new-team-cap" class="input" placeholder="Sardor ismi" required />
+              <button type="submit" class="btn btn-primary">+ Jamoa qo‘shish</button>
+            </form>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Seed</th>
+                    <th>Jamoa</th>
+                    <th>Sardor</th>
+                    <th>Tarkib</th>
+                    <th>Holat</th>
+                    <th>Amallar</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-teams-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 2: BRACKET & SCHEDULE -->
+        <div id="adm-bracket" class="subtab-panel">
+          <div class="card">
+            <div class="card-header">
+              <h2>Setka Generatori va Uchrashuvlar Nazorati</h2>
+              <div class="btn-group">
+                <button class="btn btn-cyan btn-sm" onclick="generateBracket(false)">8 Jamoalik Setkani Tuzish</button>
+                <button class="btn btn-purple btn-sm" onclick="generateBracket(true)">Tasodifiy Qur’a (Shuffle)</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>O‘yin</th>
+                    <th>Juftlik</th>
+                    <th>O‘yin vaqti</th>
+                    <th>Holat</th>
+                    <th>Hisob / Admin Tahriri</th>
+                    <th>Saqlash</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-matches-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBTAB 3: TOURNAMENT SETTINGS -->
+        <div id="adm-settings" class="subtab-panel">
+          <div class="card" style="max-width: 680px;">
+            <div class="card-header">
+              <h2>Turnir Qoidalari va Tarkib Cheklovlari</h2>
+            </div>
+            <form id="form-admin-settings">
+              <div class="form-row">
+                <label>Turnir nomi</label>
+                <input type="text" id="set-title" class="input" required />
+              </div>
+              <div class="grid-2">
+                <div class="form-row">
+                  <label>O‘yin intizomi</label>
+                  <input type="text" id="set-game" class="input" required />
+                </div>
+                <div class="form-row">
+                  <label>Ariza muddati (Deadline)</label>
+                  <input type="datetime-local" id="set-deadline" class="input" required />
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-row">
+                  <label>Minimal o‘yinchilar soni</label>
+                  <input type="number" id="set-min" class="input" min="1" max="10" required />
+                </div>
+                <div class="form-row">
+                  <label>Maksimal o‘yinchilar soni</label>
+                  <input type="number" id="set-max" class="input" min="1" max="12" required />
+                </div>
+              </div>
+              <div class="checkbox-row mt-12">
+                <input type="checkbox" id="set-locked" />
+                <label for="set-locked"><strong>Roster Lock (Tarkibni muzlatish)</strong> — Yoqilsa sardorlar o‘yinchilarni o‘zgartira olmaydi</label>
+              </div>
+              <button type="submit" class="btn btn-primary mt-16">Sozlamalarni saqlash</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- SUBTAB 4: REFEREES & AUDIT LOG -->
+        <div id="adm-referees" class="subtab-panel">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <h2>Turnir Hakamlari</h2>
+              </div>
+              <form id="form-add-referee" class="inline-form mb-16">
+                <input type="text" id="ref-name" class="input" placeholder="Hakam F.I.Sh" required />
+                <input type="email" id="ref-email" class="input" placeholder="hakam3@nexus.uz" required />
+                <button type="submit" class="btn btn-cyan">+ Qo‘shish</button>
+              </form>
+              <div id="admin-referees-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Audit Log (Harakatlar Tarixi)</h2>
+              </div>
+              <div id="admin-audit-list" class="audit-list"></div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
 
-  <main class="container">
-    <!-- TAB 1: PUBLIC BRACKET & SCHEDULE -->
-    <section id="tab-public" class="tab-panel active">
-      <div class="section-head">
-        <div>
-          <h1>Single Elimination — 8 Jamoalik Turnir Setkasi</h1>
-          <p class="muted">Chorak final natijasi tasdiqlanganda g‘olib avtomatik yarim finalga o‘tadi, raqibi esa keyingi o‘yin tugaguncha kutilmoqda holatida turadi.</p>
-        </div>
-        <div class="quick-demo-bar">
-          <span class="muted">Tezkor rol:</span>
-          <button class="btn btn-xs btn-gold" onclick="quickLogin('admin@nexus.uz','admin123','admin')">Admin</button>
-          <button class="btn btn-xs btn-cyan" onclick="quickLogin('hakam@nexus.uz','hakam123','referee')">Hakam</button>
-          <button class="btn btn-xs btn-purple" onclick="quickLogin('sardor@nexus.uz','sardor123','captain')">Sardor</button>
-        </div>
-      </div>
-
-      <div class="bracket-wrapper" id="bracket-container"></div>
-
-      <div class="card mt-24">
-        <div class="card-header">
-          <h2>Barcha Uchrashuvlar Jadvali</h2>
-          <span class="muted">Jamoa nomiga bosib tarkibni ko‘rishingiz mumkin</span>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Kod</th>
-                <th>Bosqich</th>
-                <th>1-Jamoa</th>
-                <th>Hisob</th>
-                <th>2-Jamoa</th>
-                <th>Vaqt</th>
-                <th>Holat</th>
-              </tr>
-            </thead>
-            <tbody id="schedule-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: APPROVED TEAMS -->
-    <section id="tab-teams" class="tab-panel">
-      <div class="section-head">
-        <div>
-          <h1>Ishtirokchi Jamoalar va Tarkiblar</h1>
-          <p class="muted">Turnirga tasdiqlangan rasmiy 8 ta jamoa va ularning ro‘yxatdan o‘tgan o‘yinchilari.</p>
-        </div>
-      </div>
-      <div class="teams-grid" id="public-teams-grid"></div>
-    </section>
-
-    <!-- TAB 3: CAPTAIN CABINET -->
-    <section id="tab-captain" class="tab-panel">
-      <div class="section-head">
-        <div>
-          <h1>Sardor Kabineti (Jamoa va Tarkib Boshqaruvi)</h1>
-          <p class="muted">Jamoa tarkibini shakllantiring va navbatdagi uchrashuv vaqtini kuzating.</p>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-header">
-            <h2>Mening Jamoam Tarkibi</h2>
-            <span id="cap-lock-badge" class="badge">OCHIQ</span>
-          </div>
-          <div class="form-row">
-            <label>Jamoani tanlang (Demo ko‘rish uchun):</label>
-            <select id="captain-team-select" class="input"></select>
-          </div>
-          <div id="captain-match-banner" class="info-banner mt-12"></div>
-          <div id="captain-roster-list" class="mt-16"></div>
-
-          <form id="form-add-player" class="mt-16 border-top pt-16">
-            <h3>Yangi o‘yinchi qo‘shish</h3>
-            <div class="grid-3 mt-8">
-              <input type="text" id="plr-nick" class="input" placeholder="Nikneym (masalan: CyberAce)" required />
-              <input type="text" id="plr-gameid" class="input" placeholder="Game ID (STEAM_0:1:...)" required />
-              <select id="plr-role" class="input">
-                <option value="Rifler">Rifler</option>
-                <option value="AWPer">AWPer</option>
-                <option value="Entry Fragger">Entry Fragger</option>
-                <option value="Support">Support</option>
-                <option value="Zaxira">Zaxira</option>
-              </select>
-            </div>
-            <button type="submit" class="btn btn-primary mt-12">+ O‘yinchini tarkibga qo‘shish</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h2>Yangi Jamoa Arizasi Topshirish</h2>
-          </div>
-          <p class="muted">Ariza yuborilgandan so‘ng Admin panelda tasdiqlanishi kerak.</p>
-          <form id="form-register-team" class="mt-12">
-            <div class="grid-2">
-              <div class="form-row">
-                <label>Jamoa nomi</label>
-                <input type="text" id="reg-team-name" class="input" placeholder="Masalan: Namangan Lions" required />
-              </div>
-              <div class="form-row">
-                <label>Teg (3-4 harf)</label>
-                <input type="text" id="reg-team-tag" class="input" maxlength="4" placeholder="NML" required />
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-row">
-                <label>Sardor F.I.Sh</label>
-                <input type="text" id="reg-cap-name" class="input" placeholder="Sardor ismi" required />
-              </div>
-              <div class="form-row">
-                <label>Sardor Email</label>
-                <input type="email" id="reg-cap-email" class="input" placeholder="sardor@club.uz" required />
-              </div>
-            </div>
-            <div class="form-row">
-              <label>5 nafar asosiy o‘yinchi nikneymlari (vergul bilan)</label>
-              <input type="text" id="reg-players" class="input" value="Lion1, Lion2, Lion3, Lion4, Lion5" required />
-            </div>
-            <button type="submit" class="btn btn-cyan mt-12">Turnirga ariza yuborish</button>
-          </form>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: REFEREE PANEL -->
-    <section id="tab-referee" class="tab-panel">
-      <div class="section-head">
-        <div>
-          <h1>Hakam Paneli — Natijalarni Tasdiqlash (Bo3)</h1>
-          <p class="muted">Faqat haqiqiy Best-of-3 hisoblari (<strong>2:0, 2:1, 0:2, 1:2</strong>) qabul qilinadi. Durang yoki noto‘g‘ri hisob tizim tomonidan rad etiladi.</p>
-        </div>
-      </div>
-
-      <div id="referee-auth-notice" class="warn-banner hidden">
-        Hozir tomoshabin rejimidasiz. Demo uchun <button class="btn btn-xs btn-cyan" onclick="quickLogin('hakam@nexus.uz','hakam123','referee')">Hakam sifatida kirish</button> tugmasini bosing.
-      </div>
-
-      <div class="referee-grid" id="referee-matches-grid"></div>
-    </section>
-
-    <!-- TAB 5: ADMIN PANEL -->
-    <section id="tab-admin" class="tab-panel">
-      <div class="section-head">
-        <div>
-          <h1>Admin / Tashkilotchi Boshqaruv Paneli</h1>
-          <p class="muted">Turnir qoidalari, 8 ta jamoa moderatsiyasi, setka generatori, hisob tahriri va tizim auditi.</p>
-        </div>
-        <button id="btn-demo-reset" class="btn btn-danger">One-Click Demo Reset</button>
-      </div>
-
-      <div id="admin-auth-notice" class="warn-banner hidden">
-        Admin funksiyalaridan to‘liq foydalanish uchun <button class="btn btn-xs btn-gold" onclick="quickLogin('admin@nexus.uz','admin123','admin')">Admin sifatida kirish</button> tugmasini bosing.
-      </div>
-
-      <div class="admin-kpi-grid" id="admin-kpi-grid"></div>
-
-      <div class="subtabs">
-        <button class="subtab-btn active" data-subtab="adm-teams">1. Jamoalar Moderatsiyasi</button>
-        <button class="subtab-btn" data-subtab="adm-bracket">2. Setka & Jadval Boshqaruvi</button>
-        <button class="subtab-btn" data-subtab="adm-settings">3. Turnir Sozlamalari</button>
-        <button class="subtab-btn" data-subtab="adm-referees">4. Hakamlar & Audit Log</button>
-      </div>
-
-      <!-- SUBTAB 1: TEAMS MODERATION -->
-      <div id="adm-teams" class="subtab-panel active">
-        <div class="card">
-          <div class="card-header">
-            <h2>Arizalar va Tasdiqlangan Jamoalar (Setka uchun max 8 ta)</h2>
-          </div>
-          <form id="form-admin-add-team" class="inline-form mb-16">
-            <input type="text" id="adm-new-team-name" class="input" placeholder="Yangi jamoa nomi" required />
-            <input type="text" id="adm-new-team-tag" class="input" maxlength="4" placeholder="TAG" style="max-width:110px" required />
-            <input type="text" id="adm-new-team-cap" class="input" placeholder="Sardor ismi" required />
-            <button type="submit" class="btn btn-primary">+ Jamoa qo‘shish</button>
-          </form>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Seed</th>
-                  <th>Jamoa</th>
-                  <th>Sardor</th>
-                  <th>Tarkib</th>
-                  <th>Holat</th>
-                  <th>Amallar</th>
-                </tr>
-              </thead>
-              <tbody id="admin-teams-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- SUBTAB 2: BRACKET & SCHEDULE -->
-      <div id="adm-bracket" class="subtab-panel">
-        <div class="card">
-          <div class="card-header">
-            <h2>Setka Generatori va Uchrashuvlar Nazorati</h2>
-            <div class="btn-group">
-              <button class="btn btn-cyan btn-sm" onclick="generateBracket(false)">8 Jamoalik Setkani Tuzish</button>
-              <button class="btn btn-purple btn-sm" onclick="generateBracket(true)">Tasodifiy Qur’a (Shuffle)</button>
-            </div>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>O‘yin</th>
-                  <th>Juftlik</th>
-                  <th>O‘yin vaqti</th>
-                  <th>Holat</th>
-                  <th>Hisob / Admin Tahriri</th>
-                  <th>Saqlash</th>
-                </tr>
-              </thead>
-              <tbody id="admin-matches-tbody"></tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      <!-- SUBTAB 3: TOURNAMENT SETTINGS -->
-      <div id="adm-settings" class="subtab-panel">
-        <div class="card" style="max-width: 680px;">
-          <div class="card-header">
-            <h2>Turnir Qoidalari va Tarkib Cheklovlari</h2>
-          </div>
-          <form id="form-admin-settings">
-            <div class="form-row">
-              <label>Turnir nomi</label>
-              <input type="text" id="set-title" class="input" required />
-            </div>
-            <div class="grid-2">
-              <div class="form-row">
-                <label>O‘yin intizomi</label>
-                <input type="text" id="set-game" class="input" required />
-              </div>
-              <div class="form-row">
-                <label>Ariza muddati (Deadline)</label>
-                <input type="datetime-local" id="set-deadline" class="input" required />
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-row">
-                <label>Minimal o‘yinchilar soni</label>
-                <input type="number" id="set-min" class="input" min="1" max="10" required />
-              </div>
-              <div class="form-row">
-                <label>Maksimal o‘yinchilar soni</label>
-                <input type="number" id="set-max" class="input" min="1" max="12" required />
-              </div>
-            </div>
-            <div class="checkbox-row mt-12">
-              <input type="checkbox" id="set-locked" />
-              <label for="set-locked"><strong>Roster Lock (Tarkibni muzlatish)</strong> — Yoqilsa sardorlar o‘yinchilarni o‘zgartira olmaydi</label>
-            </div>
-            <button type="submit" class="btn btn-primary mt-16">Sozlamalarni saqlash</button>
-          </form>
-        </div>
-      </div>
-
-      <!-- SUBTAB 4: REFEREES & AUDIT LOG -->
-      <div id="adm-referees" class="subtab-panel">
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-header">
-              <h2>Turnir Hakamlari</h2>
-            </div>
-            <form id="form-add-referee" class="inline-form mb-16">
-              <input type="text" id="ref-name" class="input" placeholder="Hakam F.I.Sh" required />
-              <input type="email" id="ref-email" class="input" placeholder="hakam3@nexus.uz" required />
-              <button type="submit" class="btn btn-cyan">+ Qo‘shish</button>
-            </form>
-            <div id="admin-referees-list"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-header">
-              <h2>Audit Log (Harakatlar Tarixi)</h2>
-            </div>
-            <div id="admin-audit-list" class="audit-list"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- LOGIN MODAL -->
+  <!-- PUBLIC LOGIN MODAL (FAQAT HAKAM VA SARDOR UCHUN) -->
   <div id="login-modal" class="modal hidden">
     <div class="modal-card">
       <div class="modal-head">
         <h2>Tizimga kirish</h2>
         <button class="close-btn" onclick="closeLoginModal()">&times;</button>
       </div>
-      <p class="muted">Demo himoya uchun tezkor tugmalardan yoki login-paroldan foydalaning:</p>
+      <p class="muted">Rolni tanlang yoki hisob ma’lumotlarini kiriting:</p>
       <div class="quick-login-grid mt-12">
-        <button class="btn btn-gold" onclick="quickLogin('admin@nexus.uz','admin123','admin')">Admin (Tashkilotchi)</button>
         <button class="btn btn-cyan" onclick="quickLogin('hakam@nexus.uz','hakam123','referee')">Hakam (Referee)</button>
         <button class="btn btn-purple" onclick="quickLogin('sardor@nexus.uz','sardor123','captain')">Sardor (Tashkent Wolves)</button>
       </div>
       <form id="form-login" class="mt-16 border-top pt-16">
         <div class="form-row">
           <label>Email</label>
-          <input type="email" id="login-email" class="input" value="admin@nexus.uz" required />
+          <input type="email" id="login-email" class="input" value="hakam@nexus.uz" required />
         </div>
         <div class="form-row">
           <label>Parol</label>
-          <input type="password" id="login-password" class="input" value="admin123" required />
+          <input type="password" id="login-password" class="input" value="hakam123" required />
         </div>
         <button type="submit" class="btn btn-primary w-full mt-12">Kirish</button>
       </form>

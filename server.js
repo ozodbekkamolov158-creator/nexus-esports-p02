@@ -317,7 +317,7 @@ function saveState(state) {
     }
     fs.writeFileSync(DB_PATH, JSON.stringify(state, null, 2), 'utf8');
   } catch (err) {
-    // Vercel serverless xotirada ishlaydi, fayl yozish xatosini e'tiborsiz qoldiramiz
+    // Ignore read-only fs errors in serverless
   }
 }
 
@@ -581,7 +581,6 @@ function serveStatic(req, res, pathname) {
   fs.readFile(fullPath, (err, content) => {
     if (err) {
       if (err.code === 'ENOENT') {
-        // Fallback to index.html for SPA routes
         fs.readFile(path.join(__dirname, 'public', 'index.html'), (err2, indexContent) => {
           if (err2) {
             res.writeHead(404);
@@ -610,7 +609,6 @@ async function handleRequest(req, res) {
   const method = req.method.toUpperCase();
 
   try {
-    // 1. GET STATE (Public & Authenticated)
     if (method === 'GET' && pathname === '/api/state') {
       const state = loadState();
       return sendJson(res, 200, {
@@ -623,7 +621,6 @@ async function handleRequest(req, res) {
       });
     }
 
-    // 2. LOGIN
     if (method === 'POST' && pathname === '/api/login') {
       const body = await readBody(req);
       const state = loadState();
@@ -645,7 +642,6 @@ async function handleRequest(req, res) {
       });
     }
 
-    // 3. REFEREE CONFIRM SCORE
     if (method === 'POST' && pathname === '/api/matches/confirm') {
       const body = await readBody(req);
       const state = loadState();
@@ -669,7 +665,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, message: `${match.id} natijasi (${s1}:${s2}) tasdiqlandi!` });
     }
 
-    // 4. CAPTAIN: REGISTER NEW TEAM
     if (method === 'POST' && pathname === '/api/teams/register') {
       const body = await readBody(req);
       const state = loadState();
@@ -715,7 +710,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, team: newTeam, message: 'Ariza yuborildi! Admin tasdiqlashini kuting.' });
     }
 
-    // 5. CAPTAIN: UPDATE ROSTER
     if (method === 'POST' && pathname === '/api/teams/roster') {
       const body = await readBody(req);
       const state = loadState();
@@ -759,7 +753,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, team });
     }
 
-    // 6. ADMIN: UPDATE TOURNAMENT SETTINGS
     if (method === 'POST' && pathname === '/api/admin/tournament') {
       const body = await readBody(req);
       const state = loadState();
@@ -780,7 +773,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, tournament: state.tournament, message: 'Turnir sozlamalari saqlandi!' });
     }
 
-    // 7. ADMIN: TEAM MODERATION (APPROVE / REJECT / DELETE / ADD)
     if (method === 'POST' && pathname === '/api/admin/teams') {
       const body = await readBody(req);
       const state = loadState();
@@ -844,7 +836,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, message: 'Jamoalar ro‘yxati yangilandi.' });
     }
 
-    // 8. ADMIN: GENERATE / SHUFFLE BRACKET
     if (method === 'POST' && pathname === '/api/admin/bracket/generate') {
       const body = await readBody(req);
       const state = loadState();
@@ -860,7 +851,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, message: 'Turnir setkasi muvaffaqiyatli yaratildi!' });
     }
 
-    // 9. ADMIN: UPDATE MATCH SCHEDULE / STATUS OR OVERRIDE SCORE
     if (method === 'POST' && pathname === '/api/admin/matches/update') {
       const body = await readBody(req);
       const state = loadState();
@@ -889,7 +879,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, message: `${match.id} muvaffaqiyatli yangilandi!` });
     }
 
-    // 10. ADMIN: ADD REFEREE
     if (method === 'POST' && pathname === '/api/admin/referees') {
       const body = await readBody(req);
       const state = loadState();
@@ -913,7 +902,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, message: 'Yangi hakam qo‘shildi!' });
     }
 
-    // 11. ADMIN: ONE-CLICK DEMO RESET
     if (method === 'POST' && pathname === '/api/admin/reset') {
       const body = await readBody(req);
       const fresh = createDefaultState();
@@ -922,7 +910,6 @@ async function handleRequest(req, res) {
       return sendJson(res, 200, { ok: true, message: 'Demo holatiga qaytarildi! QF-1 (2:1) sinovi uchun tayyor.' });
     }
 
-    // STATIC FILES
     if (method === 'GET') {
       return serveStatic(req, res, pathname);
     }

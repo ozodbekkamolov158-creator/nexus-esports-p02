@@ -3,6 +3,8 @@ let currentUser = JSON.parse(localStorage.getItem('nexus_user') || 'null');
 let activeTab = 'public';
 let activeSubtab = 'adm-teams';
 
+const isAdminRoute = window.location.pathname.replace(/\/+$/, '') === '/admin';
+
 function showToast(msg, isError = false) {
   const el = document.getElementById('toast');
   el.textContent = msg;
@@ -52,13 +54,31 @@ function switchSubtab(subName) {
 }
 
 function updateAuthUI() {
+  const publicApp = document.getElementById('public-app');
+  const adminApp = document.getElementById('admin-app');
+
+  if (isAdminRoute) {
+    publicApp.classList.add('hidden');
+    adminApp.classList.remove('hidden');
+
+    const isAdmin = currentUser && currentUser.role === 'ORGANIZER';
+    document.getElementById('admin-login-gate').classList.toggle('hidden', Boolean(isAdmin));
+    document.getElementById('admin-dashboard-view').classList.toggle('hidden', !isAdmin);
+    if (isAdmin) {
+      document.getElementById('admin-user-name').textContent = currentUser.name;
+    }
+    return;
+  }
+
+  publicApp.classList.remove('hidden');
+  adminApp.classList.add('hidden');
+
   const badge = document.getElementById('user-badge');
   const loginBtn = document.getElementById('btn-open-login');
   const logoutBtn = document.getElementById('btn-logout');
   const refNotice = document.getElementById('referee-auth-notice');
-  const admNotice = document.getElementById('admin-auth-notice');
 
-  if (currentUser) {
+  if (currentUser && currentUser.role !== 'ORGANIZER') {
     badge.innerHTML = `<span class="role-pill ${currentUser.role}">${currentUser.role}</span><span>${currentUser.name}</span>`;
     loginBtn.classList.add('hidden');
     logoutBtn.classList.remove('hidden');
@@ -68,20 +88,22 @@ function updateAuthUI() {
     logoutBtn.classList.add('hidden');
   }
 
-  const isRefOrAdmin = currentUser && (currentUser.role === 'REFEREE' || currentUser.role === 'ORGANIZER');
-  const isAdmin = currentUser && currentUser.role === 'ORGANIZER';
-  if (refNotice) refNotice.classList.toggle('hidden', Boolean(isRefOrAdmin));
-  if (admNotice) admNotice.classList.toggle('hidden', Boolean(isAdmin));
+  const isRef = currentUser && currentUser.role === 'REFEREE';
+  if (refNotice) refNotice.classList.toggle('hidden', Boolean(isRef));
 }
 
 async function quickLogin(email, password, targetTab) {
   try {
     const res = await api('/api/login', 'POST', { email, password });
+    if (isAdminRoute && res.user.role !== 'ORGANIZER') {
+      showToast('Bu bo‘limga faqat Admin (ORGANIZER) hisobi bilan kirish mumkin!', true);
+      return;
+    }
     currentUser = res.user;
     localStorage.setItem('nexus_user', JSON.stringify(currentUser));
     updateAuthUI();
     closeLoginModal();
-    if (targetTab) switchTab(targetTab);
+    if (!isAdminRoute && targetTab) switchTab(targetTab);
     showToast(`Xush kelibsiz, ${currentUser.name}!`);
     renderAll();
   } catch (err) {
@@ -324,7 +346,6 @@ function renderAdminTab() {
     <div class="kpi-box"><div class="kpi-label">Roster Lock</div><div class="kpi-val">${appState.tournament.roster_locked ? 'YOQILGAN' : 'OCHIQ'}</div></div>
   `;
 
-  // Subtab 1: Teams table
   document.getElementById('admin-teams-tbody').innerHTML = appState.teams
     .map(
       (t) => `
@@ -345,7 +366,6 @@ function renderAdminTab() {
     )
     .join('');
 
-  // Subtab 2: Matches schedule & override
   document.getElementById('admin-matches-tbody').innerHTML = appState.matches
     .map((m) => {
       const t1 = getTeam(m.team1_id);
@@ -375,7 +395,6 @@ function renderAdminTab() {
     })
     .join('');
 
-  // Subtab 3: Settings form (populate only if not focused)
   if (document.activeElement?.closest('#form-admin-settings') == null) {
     document.getElementById('set-title').value = appState.tournament.title;
     document.getElementById('set-game').value = appState.tournament.game;
@@ -385,7 +404,6 @@ function renderAdminTab() {
     document.getElementById('set-locked').checked = Boolean(appState.tournament.roster_locked);
   }
 
-  // Subtab 4: Referees & Audit
   document.getElementById('admin-referees-list').innerHTML = appState.referees
     .map(
       (r) => `
@@ -486,6 +504,7 @@ async function adminOverrideScore(matchId) {
 function renderAll() {
   if (!appState) return;
   document.getElementById('hdr-tournament-title').textContent = appState.tournament.title;
+  document.getElementById('adm-hdr-tournament-title').textContent = appState.tournament.title;
   document.getElementById('strip-game').textContent = appState.tournament.game;
   document.getElementById('strip-format').textContent = appState.tournament.format;
   const lockEl = document.getElementById('strip-lock');
@@ -529,10 +548,24 @@ document.addEventListener('DOMContentLoaded', () => {
     showToast('Tizimdan chiqildi.');
   });
 
+  document.getElementById('btn-admin-logout').addEventListener('click', () => {
+    currentUser = null;
+    localStorage.removeItem('nexus_user');
+    updateAuthUI();
+    showToast('Admin paneldan chiqildi.');
+  });
+
   document.getElementById('form-login').addEventListener('submit', (e) => {
     e.preventDefault();
     const email = document.getElementById('login-email').value;
     const password = document.getElementById('login-password').value;
+    quickLogin(email, password);
+  });
+
+  document.getElementById('form-admin-gate-login').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('adm-gate-email').value;
+    const password = document.getElementById('adm-gate-password').value;
     quickLogin(email, password);
   });
 
