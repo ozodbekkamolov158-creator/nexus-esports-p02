@@ -1,0 +1,8 @@
+{
+  "name": "nexus-esports-p02",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DIK1305 P02 - Kibersport turnirlarini boshqarish platformasi",
+  "scripts": { "start": "node server.js", "dev": "node server.js" },
+  "engines": { "node": ">=18" }
+}

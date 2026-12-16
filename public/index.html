@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090d18"><title>NEXUS Esports — P02</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-mark">N</span><span>NEXUS<span class="brand-sub">ESPORTS</span></span></a>
+  <nav><a href="#overview">Bosh sahifa</a><a href="#bracket">Turnir setkasi</a><a href="#teams">Jamoalar</a><a href="#matches">Uchrashuvlar</a></nav>
+  <div class="top-actions"><span id="userBadge" class="user-badge hidden"></span><button id="loginBtn" class="btn btn-outline">Kirish</button><button id="logoutBtn" class="btn btn-outline hidden">Chiqish</button></div>
+</header>
+<main>
+<section class="hero" id="overview">
+  <div class="hero-copy"><div class="eyebrow"><span class="pulse"></span> ESPORTS TOURNAMENT PLATFORM</div>
+    <h1>O‘YIN MAYDONI.<br><span>YANGI CHEMPIONLAR.</span></h1>
+    <p>Turnirlarni boshqaring, jamoalarni birlashtiring va g‘alaba sari yo‘lni kuzating. Barcha jarayon — bitta platformada.</p>
+    <div class="hero-buttons"><a class="btn btn-primary" href="#bracket">Turnirni ko‘rish <span>↗</span></a><button id="heroLogin" class="btn btn-outline">Kabinetga kirish</button></div>
+  </div>
+  <div class="hero-visual"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-emblem">N<span>✦</span></div><div class="float-card fc-top"><small>TOURNAMENT STATUS</small><b><i class="status-dot"></i> <span id="heroStatus">RO‘YXATDAN O‘TISH</span></b></div><div class="float-card fc-bottom"><small>FORMAT</small><b>8 TEAMS · SINGLE ELIMINATION</b></div></div>
+</section>
+<section class="stats-grid">
+  <div class="stat-card"><span class="stat-icon">⌘</span><div><small>JAMOALAR</small><strong id="statTeams">8</strong></div></div>
+  <div class="stat-card"><span class="stat-icon">◈</span><div><small>UCHRASHUVLAR</small><strong id="statMatches">7</strong></div></div>
+  <div class="stat-card"><span class="stat-icon">✓</span><div><small>YAKUNLANGAN</small><strong id="statCompleted">0</strong></div></div>
+  <div class="stat-card"><span class="stat-icon">♛</span><div><small>TURNIR</small><strong class="stat-word" id="statStatus">Faol</strong></div></div>
+</section>
+<section class="section" id="bracket">
+  <div class="section-heading"><div><div class="eyebrow">CHAMPIONSHIP ROAD</div><h2>Turnir <span>setkasi</span></h2><p>Har bir g‘alaba final sari yana bir qadam.</p></div><div id="bracketAdmin" class="hidden"><button id="generateBtn" class="btn btn-primary">✦ Setka yaratish</button></div></div>
+  <div id="bracketEmpty" class="empty-state"><div class="empty-icon">⌘</div><h3>Setka hali yaratilmagan</h3><p>Tashkilotchi 8 ta jamoani tasdiqlagach, turnir setkasini yaratishi mumkin.</p></div>
+  <div id="bracketView" class="bracket-wrap hidden"></div>
+</section>
+<section class="section" id="teams">
+  <div class="section-heading"><div><div class="eyebrow">THE CONTENDERS</div><h2>Turnir <span>jamoalari</span></h2><p>Maydonga chiqishga tayyor jamoalar.</p></div><div class="section-tools"><span class="pill" id="teamCount">8 TEAM</span><button id="applyBtn" class="btn btn-outline hidden">+ Jamoa yuborish</button></div></div>
+  <div id="teamsGrid" class="teams-grid"></div>
+</section>
+<section class="section" id="matches">
+  <div class="section-heading"><div><div class="eyebrow">MATCH CENTER</div><h2>Uchrashuvlar <span>jadvali</span></h2><p>Vaqtlar, hisoblar va tasdiqlangan natijalar.</p></div></div>
+  <div id="matchesList" class="matches-list"></div>
+</section>
+<section class="section dashboard hidden" id="dashboard">
+  <div class="section-heading"><div><div class="eyebrow">CONTROL ROOM</div><h2>Boshqaruv <span>paneli</span></h2><p id="dashboardDescription">Hisobingizga mos boshqaruv imkoniyatlari.</p></div></div>
+  <div id="dashboardContent"></div>
+</section>
+<section class="section info-section">
+  <div class="info-card"><div class="eyebrow">NEXUS CHAMPIONSHIP</div><h2 id="tournamentName">NEXUS Championship 2026</h2><p id="tournamentDescription">NEXUS Esports demo turniri.</p><div class="info-meta"><span>🎮 <b id="gameName">Counter-Strike 2</b></span><span>🏆 <b id="prizeName">5 000 000 so'm</b></span><span>👥 <b>5 o‘yinchi / jamoa</b></span></div></div>
+</section>
+</main>
+<footer><div class="brand"><span class="brand-mark">N</span><span>NEXUS<span class="brand-sub">ESPORTS</span></span></div><span>DIK1305 · P02 Individual loyiha</span><span>© 2026 NEXUS Esports</span></footer>
+<div id="modal" class="modal hidden"><div class="modal-backdrop" data-close="1"></div><div class="modal-card"><button class="modal-close" data-close="1">×</button><div id="modalContent"></div></div></div>
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body></html>
