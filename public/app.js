@@ -1,90 +1,653 @@
-const $=s=>document.querySelector(s);
-let token=localStorage.getItem("nexus_token")||"", me=null, state=null, toastTimer;
-const api=async(path,method="GET",data=null)=>{
-  const opts={method,headers:{}}; if(token)opts.headers.Authorization="Bearer "+token;
-  if(data){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(data)}
-  const r=await fetch("/api"+path,opts);const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||"Server xatosi");return j;
-};
-function toast(msg){const el=$("#toast");el.textContent=msg;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3200)}
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function openModal(html){$("#modalContent").innerHTML=html;$("#modal").classList.remove("hidden")}
-function closeModal(){$("#modal").classList.add("hidden")}
-function teamName(id){return state?.teams.find(t=>t.id===id)?.name||"Kutilmoqda"}
-function statusLabel(s){return ({approved:"TASDIQLANGAN",pending:"KUTILMOQDA",rejected:"RAD ETILGAN",scheduled:"REJALASHTIRILGAN",waiting:"KUTILMOQDA",completed:"YAKUNLANDI",registration:"RO‘YXATDAN O‘TISH",ongoing:"TURNIR DAVOM ETMOQDA",completed_t:"YAKUNLANDI"})[s]||s}
-function render(){
- if(!state)return;
- const t=state.tournament;
- $("#tournamentName").textContent=t.name;$("#tournamentDescription").textContent=t.description||"";
- $("#gameName").textContent=t.game;$("#prizeName").textContent=t.prize||"—";
- $("#heroStatus").textContent=statusLabel(t.status);
- const approved=state.teams.filter(x=>x.status==="approved").length;
- $("#statTeams").textContent=approved;$("#statMatches").textContent=state.matches.length||7;
- $("#statCompleted").textContent=state.matches.filter(m=>m.status==="completed").length;
- $("#statStatus").textContent=t.status==="completed"?"Yakunlandi":t.status==="ongoing"?"Davom etmoqda":"Ro‘yxat";
- $("#teamCount").textContent=state.teams.length+" TEAM";
- renderTeams();renderMatches();renderBracket();renderDashboard();
+let appState = null;
+let currentUser = JSON.parse(localStorage.getItem('nexus_user') || 'null');
+let activeTab = 'public';
+let activeSubtab = 'adm-teams';
+
+function showToast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = isError ? 'toast error' : 'toast';
+  setTimeout(() => {
+    el.className = 'toast hidden';
+  }, 3800);
 }
-function renderTeams(){
- $("#teamsGrid").innerHTML=state.teams.map(t=>`<article class="team-card"><div class="team-head"><div class="team-logo">${esc(t.tag||t.name.slice(0,3))}</div><span class="tag ${t.status}">${statusLabel(t.status)}</span></div><h3>${esc(t.name)}</h3><p>${esc(t.game||state.tournament.game)} · Sardor: ${esc(t.captainName||"—")}</p><div class="team-members">${(t.members||[]).map(m=>esc(m.nickname||m.name)).join(" · ")||"Tarkib kiritilmagan"}</div></article>`).join("")||'<div class="empty-state">Hozircha jamoalar yo‘q.</div>';
+
+async function api(url, method = 'GET', body = null) {
+  const opts = { method, headers: {} };
+  if (body) {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(body);
+  }
+  const res = await fetch(url, opts);
+  const data = await res.json();
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'So‘rovda xatolik yuz berdi');
+  }
+  return data;
 }
-function matchCard(m){
- const a=teamName(m.teamA),b=teamName(m.teamB),done=m.status==="completed";
- return `<div class="match-card"><div class="match-top"><span>${m.id} · ${m.roundName}</span><span class="tag ${done?"approved":""}">${statusLabel(m.status)}</span></div><div class="team-line ${done&&m.winnerId===m.teamA?"winner":""}"><span>${esc(a)}</span><span class="score">${done?m.scoreA:"—"}</span></div><div class="team-line ${done&&m.winnerId===m.teamB?"winner":""}"><span>${esc(b)}</span><span class="score">${done?m.scoreB:"—"}</span></div><div class="match-bottom">${m.scheduledAt?new Date(m.scheduledAt).toLocaleString("uz-UZ"):"Vaqt belgilanmagan"} ${done?"· Natija tasdiqlangan":""}</div></div>`;
+
+function getTeam(id) {
+  if (!id || !appState) return null;
+  return appState.teams.find((t) => t.id === id) || null;
 }
-function renderBracket(){
- const empty=!state.matches.length;$("#bracketEmpty").classList.toggle("hidden",!empty);$("#bracketView").classList.toggle("hidden",empty);
- if(empty)return;
- const rounds=[1,2,3];$("#bracketView").innerHTML=rounds.map(r=>{const ms=state.matches.filter(m=>m.round===r);return `<div class="round-col"><div class="round-title">${r===1?"01 / CHORAK FINAL":r===2?"02 / YARIM FINAL":"03 / GRAND FINAL"}</div>${ms.map(matchCard).join("")}</div>`}).join("");
+
+function switchTab(tabName) {
+  activeTab = tabName;
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.tab === tabName);
+  });
+  document.querySelectorAll('.tab-panel').forEach((p) => {
+    p.classList.toggle('active', p.id === `tab-${tabName}`);
+  });
 }
-function renderMatches(){
- $("#matchesList").innerHTML=state.matches.length?state.matches.map(m=>`<div class="match-row"><div class="match-row-info"><small>${m.roundName.toUpperCase()} · ${m.id}</small><b>${esc(teamName(m.teamA))} <span class="muted">vs</span> ${esc(teamName(m.teamB))}</b><p>${m.scheduledAt?new Date(m.scheduledAt).toLocaleString("uz-UZ"):"Uchrashuv vaqti kutilmoqda"} · ${statusLabel(m.status)}</p></div><div class="match-score">${m.status==="completed"?m.scoreA+" : "+m.scoreB:"— : —"}</div></div>`).join(""):'<div class="empty-state">Turnir setkasi yaratilgach, uchrashuvlar shu yerda ko‘rinadi.</div>';
+
+function switchSubtab(subName) {
+  activeSubtab = subName;
+  document.querySelectorAll('.subtab-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.subtab === subName);
+  });
+  document.querySelectorAll('.subtab-panel').forEach((p) => {
+    p.classList.toggle('active', p.id === subName);
+  });
 }
-function renderDashboard(){
- const box=$("#dashboard"),content=$("#dashboardContent");box.classList.toggle("hidden",!me);
- $("#loginBtn").classList.toggle("hidden",!!me);$("#logoutBtn").classList.toggle("hidden",!me);$("#userBadge").classList.toggle("hidden",!me);
- $("#userBadge").textContent=me?me.name+" · "+({organizer:"TASHKILOTCHI",referee:"HAKAM",captain:"SARDOR"}[me.role]):"";
- $("#bracketAdmin").classList.toggle("hidden",me?.role!=="organizer");
- $("#applyBtn").classList.toggle("hidden",me?.role!=="captain");
- if(!me){content.innerHTML="";return}
- if(me.role==="organizer"){
-   $("#dashboardDescription").textContent="Turnir, arizalar va uchrashuvlarni boshqaring.";
-   const pending=state.teams.filter(t=>t.status==="pending");
-   content.innerHTML=`<div class="dashboard-panel"><h3>Turnir sozlamalari</h3><form id="tournamentForm" class="form-grid"><div class="field"><label>Turnir nomi</label><input name="name" value="${esc(state.tournament.name)}" required></div><div class="field"><label>O‘yin</label><input name="game" value="${esc(state.tournament.game)}"></div><div class="field"><label>Ro‘yxatdan o‘tish muddati</label><input type="date" name="registrationDeadline" value="${esc(state.tournament.registrationDeadline||"")}"></div><div class="field"><label>Priz fondi</label><input name="prize" value="${esc(state.tournament.prize||"")}"></div><div class="field full"><label>Tavsif</label><textarea name="description">${esc(state.tournament.description||"")}</textarea></div><div><button class="btn btn-primary">Saqlash</button></div></form></div>
-   <div class="dashboard-panel"><h3>Jamoa arizalari <span class="tag pending">${pending.length} KUTILMOQDA</span></h3>${pending.length?`<div class="table-wrap"><table><thead><tr><th>JAMOA</th><th>SARDOR</th><th>TARKIB</th><th>AMAL</th></tr></thead><tbody>${pending.map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.captainName)}</td><td>${t.members.length}/5</td><td><button class="btn btn-primary" data-decision="${t.id}" data-status="approved">Tasdiqlash</button><button class="btn btn-outline" data-decision="${t.id}" data-status="rejected">Rad etish</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">Kutilayotgan arizalar yo‘q.</p>'}</div>
-   <div class="dashboard-panel"><h3>Uchrashuv vaqtlarini belgilash</h3>${state.matches.length?state.matches.filter(m=>m.status!=="completed"&&m.teamA&&m.teamB).map(m=>`<form class="schedule-form form-grid" data-match="${m.id}"><div><b>${esc(teamName(m.teamA))} vs ${esc(teamName(m.teamB))}</b><p class="muted">${m.id}</p></div><div class="field"><label>Sana va vaqt</label><input type="datetime-local" name="scheduledAt" value="${m.scheduledAt?new Date(new Date(m.scheduledAt).getTime()-new Date(m.scheduledAt).getTimezoneOffset()*60000).toISOString().slice(0,16):""}" required></div><div><button class="btn btn-outline">Vaqtni saqlash</button></div></form>`).join(""):'<p class="muted">Avval turnir setkasini yarating.</p>'}</div>
-   <div class="dashboard-panel"><h3>Demo ma’lumotlarini tiklash</h3><p class="muted">Barcha demo arizalar va uchrashuv natijalari boshlang‘ich holatga qaytariladi.</p><button id="resetDemo" class="btn btn-outline">Demo holatni tiklash</button></div>`;
- } else if(me.role==="referee"){
-   $("#dashboardDescription").textContent="Uchrashuv natijalarini kiriting va tasdiqlang.";
-   const matches=state.matches.filter(m=>m.status!=="completed"&&m.teamA&&m.teamB);
-   content.innerHTML=`<div class="dashboard-panel"><h3>Natijani tasdiqlash</h3>${matches.length?matches.map(m=>`<form class="result-form form-grid" data-match="${m.id}"><div><b>${esc(teamName(m.teamA))} vs ${esc(teamName(m.teamB))}</b><p class="muted">${m.id} · ${m.roundName}</p></div><div class="player-fields"><div class="field"><label>${esc(teamName(m.teamA))}</label><input type="number" name="scoreA" min="0" max="99" placeholder="0" required></div><div class="field"><label>${esc(teamName(m.teamB))}</label><input type="number" name="scoreB" min="0" max="99" placeholder="0" required></div></div><div><button class="btn btn-primary">Natijani tasdiqlash</button></div></form>`).join(""):'<p class="muted">Hozircha natija kiritish mumkin bo‘lgan uchrashuv yo‘q.</p>'}</div>`;
- } else {
-   const mine=state.teams.find(t=>t.captainId===me.id);
-   $("#dashboardDescription").textContent="Jamoangiz holati va ro‘yxatdan o‘tish.";
-   content.innerHTML=`<div class="dashboard-panel"><h3>Mening jamoam</h3>${mine?`<p><b>${esc(mine.name)}</b> · <span class="tag ${mine.status}">${statusLabel(mine.status)}</span></p><p class="muted">Tarkib: ${mine.members.map(m=>esc(m.nickname)).join(", ")}</p>`:'<p class="muted">Siz hali jamoa yubormagansiz. “Jamoa yuborish” tugmasidan foydalaning.</p>'}</div>`;
- }
+
+function updateAuthUI() {
+  const badge = document.getElementById('user-badge');
+  const loginBtn = document.getElementById('btn-open-login');
+  const logoutBtn = document.getElementById('btn-logout');
+  const refNotice = document.getElementById('referee-auth-notice');
+  const admNotice = document.getElementById('admin-auth-notice');
+
+  if (currentUser) {
+    badge.innerHTML = `<span class="role-pill ${currentUser.role}">${currentUser.role}</span><span>${currentUser.name}</span>`;
+    loginBtn.classList.add('hidden');
+    logoutBtn.classList.remove('hidden');
+  } else {
+    badge.innerHTML = `<span class="role-pill spectator">TOMOSHABIN</span><span>Ochiq rejim</span>`;
+    loginBtn.classList.remove('hidden');
+    logoutBtn.classList.add('hidden');
+  }
+
+  const isRefOrAdmin = currentUser && (currentUser.role === 'REFEREE' || currentUser.role === 'ORGANIZER');
+  const isAdmin = currentUser && currentUser.role === 'ORGANIZER';
+  if (refNotice) refNotice.classList.toggle('hidden', Boolean(isRefOrAdmin));
+  if (admNotice) admNotice.classList.toggle('hidden', Boolean(isAdmin));
 }
-async function refresh(){try{state=await api("/state");render()}catch(e){toast(e.message)}}
-function loginModal(){openModal(`<h2>Tizimga kirish</h2><p>Demo hisobingizni tanlang yoki login/parolni kiriting.</p><form id="loginForm"><div class="field"><label>Login</label><input name="username" placeholder="admin" required></div><div class="field"><label>Parol</label><input name="password" type="password" placeholder="••••••••" required></div><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="1">Bekor qilish</button><button class="btn btn-primary">Kirish</button></div></form><div class="dashboard-panel" style="margin-top:18px"><b>Demo hisoblar</b><p class="muted">Tashkilotchi: admin / admin123<br>Hakam: referee / ref123<br>Sardor: sardor1–sardor8 / team123</p></div>`)}
-function applyModal(){openModal(`<h2>Jamoa ro‘yxatdan o‘tkazish</h2><p>Jamoa nomi va aynan 5 nafar o‘yinchi ma’lumotini kiriting.</p><form id="applyForm"><div class="field"><label>Jamoa nomi</label><input name="name" required minlength="2" placeholder="Masalan: UZBEK WARRIORS"></div><div class="player-fields">${Array.from({length:5},(_,i)=>`<div class="field"><label>${i+1}-o‘yinchi — ism</label><input name="pname${i}" required placeholder="Ism Familiya"></div><div class="field"><label>${i+1}-o‘yinchi — nickname</label><input name="pnick${i}" required placeholder="GameNick"></div>`).join("")}</div><div class="modal-actions"><button type="button" class="btn btn-outline" data-close="1">Bekor qilish</button><button class="btn btn-primary">Ariza yuborish</button></div></form>`)}
-document.addEventListener("click",async e=>{
- const close=e.target.closest("[data-close]");if(close){closeModal();return}
- if(e.target.id==="loginBtn"||e.target.id==="heroLogin")loginModal();
- if(e.target.id==="logoutBtn"){token="";me=null;localStorage.removeItem("nexus_token");render();toast("Tizimdan chiqdingiz")}
- if(e.target.id==="applyBtn")applyModal();
- if(e.target.id==="generateBtn"){if(!confirm("8 ta tasdiqlangan jamoa uchun setka yaratilsinmi?"))return;try{await api("/bracket/generate","POST",{});await refresh();toast("Turnir setkasi yaratildi!")}catch(err){toast(err.message)}}
- const decision=e.target.closest("[data-decision]");if(decision){try{await api(`/teams/${decision.dataset.decision}/decision`,"POST",{status:decision.dataset.status});await refresh();toast("Ariza holati yangilandi")}catch(err){toast(err.message)}}
- if(e.target.id==="resetDemo"){if(!confirm("Barcha ma’lumotlar demo holatiga qaytarilsinmi?"))return;try{await api("/reset-demo","POST",{});await refresh();toast("Demo ma’lumotlari tiklandi")}catch(err){toast(err.message)}}
+
+async function quickLogin(email, password, targetTab) {
+  try {
+    const res = await api('/api/login', 'POST', { email, password });
+    currentUser = res.user;
+    localStorage.setItem('nexus_user', JSON.stringify(currentUser));
+    updateAuthUI();
+    closeLoginModal();
+    if (targetTab) switchTab(targetTab);
+    showToast(`Xush kelibsiz, ${currentUser.name}!`);
+    renderAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+function openLoginModal() {
+  document.getElementById('login-modal').classList.remove('hidden');
+}
+function closeLoginModal() {
+  document.getElementById('login-modal').classList.add('hidden');
+}
+
+function openRosterModal(teamId) {
+  const team = getTeam(teamId);
+  if (!team) return;
+  document.getElementById('roster-modal-title').textContent = `${team.name} [${team.tag}] — Tarkib`;
+  const rows = team.members
+    .map(
+      (m) => `
+      <div class="player-item">
+        <div><strong>${m.nickname}</strong> <span class="muted">(${m.game_id})</span></div>
+        <span class="badge-p02">${m.role}</span>
+      </div>`
+    )
+    .join('');
+  document.getElementById('roster-modal-body').innerHTML = `
+    <p class="muted mb-16">Sardor: <strong>${team.captain_name}</strong> | Holat: <strong>${team.status}</strong></p>
+    ${rows}
+  `;
+  document.getElementById('roster-modal').classList.remove('hidden');
+}
+function closeRosterModal() {
+  document.getElementById('roster-modal').classList.add('hidden');
+}
+
+function renderMatchCard(m) {
+  const t1 = getTeam(m.team1_id);
+  const t2 = getTeam(m.team2_id);
+  const t1Name = t1 ? `<span class="team-link" onclick="openRosterModal('${t1.id}')">[${t1.tag}] ${t1.name}</span>` : m.waiting_label_1;
+  const t2Name = t2 ? `<span class="team-link" onclick="openRosterModal('${t2.id}')">[${t2.tag}] ${t2.name}</span>` : m.waiting_label_2;
+
+  const s1Display = m.status === 'CONFIRMED' || m.status === 'LIVE' ? m.score1 : '-';
+  const s2Display = m.status === 'CONFIRMED' || m.status === 'LIVE' ? m.score2 : '-';
+
+  return `
+    <div class="match-card ${m.status} ${m.round === 'FINAL' ? 'FINAL' : ''}">
+      <div class="match-top">
+        <span class="match-code">${m.id} · ${m.scheduled_at}</span>
+        <span class="status-badge ${m.status}">${m.status}</span>
+      </div>
+      <div class="team-slot ${!t1 ? 'waiting' : ''} ${m.winner_id && m.winner_id === m.team1_id ? 'winner' : ''}">
+        <span>${t1Name}</span>
+        <span class="score-box">${s1Display}</span>
+      </div>
+      <div class="team-slot ${!t2 ? 'waiting' : ''} ${m.winner_id && m.winner_id === m.team2_id ? 'winner' : ''}">
+        <span>${t2Name}</span>
+        <span class="score-box">${s2Display}</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderPublicTab() {
+  const qf = appState.matches.filter((m) => m.round === 'QF');
+  const sf = appState.matches.filter((m) => m.round === 'SF');
+  const fin = appState.matches.filter((m) => m.round === 'FINAL');
+
+  document.getElementById('bracket-container').innerHTML = `
+    <div class="bracket-col">
+      <div class="col-title">Chorak Final (1/4)</div>
+      ${qf.map(renderMatchCard).join('')}
+    </div>
+    <div class="bracket-col">
+      <div class="col-title">Yarim Final (1/2)</div>
+      ${sf.map(renderMatchCard).join('')}
+    </div>
+    <div class="bracket-col">
+      <div class="col-title">Grand Final</div>
+      ${fin.map(renderMatchCard).join('')}
+    </div>
+  `;
+
+  document.getElementById('schedule-tbody').innerHTML = appState.matches
+    .map((m) => {
+      const t1 = getTeam(m.team1_id);
+      const t2 = getTeam(m.team2_id);
+      return `
+        <tr>
+          <td><strong>${m.id}</strong></td>
+          <td>${m.round_name}</td>
+          <td>${t1 ? `<span class="team-link" onclick="openRosterModal('${t1.id}')">${t1.name}</span>` : `<span class="muted">${m.waiting_label_1}</span>`}</td>
+          <td><strong>${m.status === 'CONFIRMED' ? `${m.score1} : ${m.score2}` : '— : —'}</strong></td>
+          <td>${t2 ? `<span class="team-link" onclick="openRosterModal('${t2.id}')">${t2.name}</span>` : `<span class="muted">${m.waiting_label_2}</span>`}</td>
+          <td>${m.scheduled_at}</td>
+          <td><span class="status-badge ${m.status}">${m.status}</span></td>
+        </tr>
+      `;
+    })
+    .join('');
+}
+
+function renderTeamsTab() {
+  const approved = appState.teams.filter((t) => t.status === 'APPROVED');
+  document.getElementById('public-teams-grid').innerHTML = approved
+    .map(
+      (t) => `
+      <div class="team-card">
+        <div class="team-card-head">
+          <div>
+            <strong>#${t.seed} ${t.name}</strong> <span class="badge-p02">${t.tag}</span>
+            <div class="muted">Sardor: ${t.captain_name}</div>
+          </div>
+          <span class="status-badge APPROVED">${t.members.length} o‘yinchi</span>
+        </div>
+        <div>
+          ${t.members
+            .map(
+              (m) => `
+              <div class="player-item">
+                <span>${m.nickname}</span>
+                <span class="muted">${m.role}</span>
+              </div>`
+            )
+            .join('')}
+        </div>
+      </div>`
+    )
+    .join('');
+}
+
+function renderCaptainTab() {
+  const sel = document.getElementById('captain-team-select');
+  const prevVal = sel.value || (currentUser && currentUser.team_id) || appState.teams[0]?.id;
+  sel.innerHTML = appState.teams
+    .map((t) => `<option value="${t.id}" ${t.id === prevVal ? 'selected' : ''}>${t.name} [${t.tag}] (${t.status})</option>`)
+    .join('');
+
+  const team = getTeam(sel.value) || appState.teams[0];
+  if (!team) return;
+
+  const locked = appState.tournament.roster_locked;
+  const lockBadge = document.getElementById('cap-lock-badge');
+  lockBadge.textContent = locked ? 'MUZLATILGAN (LOCKED)' : 'OCHIQ';
+  lockBadge.className = locked ? 'status-badge REJECTED' : 'status-badge APPROVED';
+
+  const nextMatch = appState.matches.find(
+    (m) => (m.team1_id === team.id || m.team2_id === team.id) && m.status !== 'CONFIRMED'
+  );
+  const banner = document.getElementById('captain-match-banner');
+  if (nextMatch) {
+    const oppId = nextMatch.team1_id === team.id ? nextMatch.team2_id : nextMatch.team1_id;
+    const opp = getTeam(oppId);
+    banner.innerHTML = `Navbatdagi o‘yin: <strong>${nextMatch.id}</strong> · Raqib: <strong>${opp ? opp.name : 'Kutilmoqda'}</strong> · Vaqt: <strong>${nextMatch.scheduled_at}</strong>`;
+  } else {
+    banner.innerHTML = `Hozircha faol uchrashuv belgilanmagan.`;
+  }
+
+  document.getElementById('captain-roster-list').innerHTML = team.members
+    .map(
+      (m) => `
+      <div class="player-item">
+        <div><strong>${m.nickname}</strong> <span class="muted">(${m.game_id}) · ${m.role}</span></div>
+        <button class="btn btn-xs btn-danger" ${locked ? 'disabled' : ''} onclick="removePlayer('${team.id}','${m.id}')">O‘chirish</button>
+      </div>`
+    )
+    .join('');
+}
+
+async function removePlayer(teamId, memberId) {
+  try {
+    await api('/api/teams/roster', 'POST', { action: 'remove', team_id: teamId, member_id: memberId });
+    showToast('O‘yinchi tarkibdan chiqarildi.');
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+function renderRefereeTab() {
+  const readyMatches = appState.matches.filter((m) => m.team1_id && m.team2_id);
+  document.getElementById('referee-matches-grid').innerHTML = readyMatches
+    .map((m) => {
+      const t1 = getTeam(m.team1_id);
+      const t2 = getTeam(m.team2_id);
+      const isConfirmed = m.status === 'CONFIRMED';
+      return `
+        <div class="card">
+          <div class="card-header">
+            <strong>${m.id} — ${m.round_name}</strong>
+            <span class="status-badge ${m.status}">${m.status}</span>
+          </div>
+          <p class="muted">Vaqt: ${m.scheduled_at} · Format: Bo3 (2:0, 2:1, 0:2, 1:2)</p>
+          <div class="mt-12">
+            <div><strong>${t1.name}</strong> vs <strong>${t2.name}</strong></div>
+          </div>
+          <div class="score-inputs">
+            <input type="number" id="ref-s1-${m.id}" class="score-input" min="0" max="3" value="${isConfirmed ? m.score1 : 2}" ${isConfirmed ? 'disabled' : ''} />
+            <span style="font-weight:800;font-size:18px">:</span>
+            <input type="number" id="ref-s2-${m.id}" class="score-input" min="0" max="3" value="${isConfirmed ? m.score2 : 1}" ${isConfirmed ? 'disabled' : ''} />
+          </div>
+          ${
+            isConfirmed
+              ? `<div class="text-ok" style="font-size:13px;font-weight:600;">Tasdiqlangan natija: ${m.score1}:${m.score2}</div>`
+              : `<button class="btn btn-cyan w-full" onclick="confirmMatchScore('${m.id}')">Natijani tasdiqlash</button>`
+          }
+        </div>
+      `;
+    })
+    .join('');
+}
+
+async function confirmMatchScore(matchId) {
+  const s1 = Number(document.getElementById(`ref-s1-${matchId}`).value);
+  const s2 = Number(document.getElementById(`ref-s2-${matchId}`).value);
+  try {
+    const res = await api('/api/matches/confirm', 'POST', {
+      match_id: matchId,
+      score1: s1,
+      score2: s2,
+      actor: currentUser ? currentUser.name : 'Hakam'
+    });
+    showToast(res.message);
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+function renderAdminTab() {
+  const approvedCount = appState.teams.filter((t) => t.status === 'APPROVED').length;
+  const pendingCount = appState.teams.filter((t) => t.status === 'PENDING').length;
+  const confirmedMatches = appState.matches.filter((m) => m.status === 'CONFIRMED').length;
+
+  document.getElementById('admin-kpi-grid').innerHTML = `
+    <div class="kpi-box"><div class="kpi-label">Tasdiqlangan Jamoalar</div><div class="kpi-val">${approvedCount} / 8</div></div>
+    <div class="kpi-box"><div class="kpi-label">Kutilayotgan Arizalar</div><div class="kpi-val">${pendingCount} ta</div></div>
+    <div class="kpi-box"><div class="kpi-label">Yakunlangan O‘yinlar</div><div class="kpi-val">${confirmedMatches} / 7</div></div>
+    <div class="kpi-box"><div class="kpi-label">Roster Lock</div><div class="kpi-val">${appState.tournament.roster_locked ? 'YOQILGAN' : 'OCHIQ'}</div></div>
+  `;
+
+  // Subtab 1: Teams table
+  document.getElementById('admin-teams-tbody').innerHTML = appState.teams
+    .map(
+      (t) => `
+      <tr>
+        <td>#${t.seed}</td>
+        <td><strong>${t.name}</strong> <span class="badge-p02">${t.tag}</span></td>
+        <td>${t.captain_name}</td>
+        <td><button class="btn btn-xs btn-outline" onclick="openRosterModal('${t.id}')">${t.members.length} o‘yinchi</button></td>
+        <td><span class="status-badge ${t.status}">${t.status}</span></td>
+        <td>
+          <div class="btn-group">
+            ${t.status !== 'APPROVED' ? `<button class="btn btn-xs btn-cyan" onclick="adminTeamStatus('${t.id}','APPROVED')">Tasdiqlash</button>` : ''}
+            ${t.status !== 'REJECTED' ? `<button class="btn btn-xs btn-gold" onclick="adminTeamStatus('${t.id}','REJECTED')">Rad etish</button>` : ''}
+            <button class="btn btn-xs btn-danger" onclick="adminDeleteTeam('${t.id}')">O‘chirish</button>
+          </div>
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  // Subtab 2: Matches schedule & override
+  document.getElementById('admin-matches-tbody').innerHTML = appState.matches
+    .map((m) => {
+      const t1 = getTeam(m.team1_id);
+      const t2 = getTeam(m.team2_id);
+      const canScore = Boolean(t1 && t2);
+      return `
+        <tr>
+          <td><strong>${m.id}</strong></td>
+          <td>${t1 ? t1.name : m.waiting_label_1} <strong>vs</strong> ${t2 ? t2.name : m.waiting_label_2}</td>
+          <td><input type="text" id="adm-time-${m.id}" class="input" style="min-width:145px" value="${m.scheduled_at}" /></td>
+          <td><span class="status-badge ${m.status}">${m.status}</span></td>
+          <td>
+            ${
+              canScore
+                ? `<div style="display:flex;align-items:center;gap:4px;">
+                    <input type="number" id="adm-s1-${m.id}" class="input" style="width:54px;text-align:center" value="${m.score1}" />
+                    <span>:</span>
+                    <input type="number" id="adm-s2-${m.id}" class="input" style="width:54px;text-align:center" value="${m.score2}" />
+                    <button class="btn btn-xs btn-gold" onclick="adminOverrideScore('${m.id}')">Hisob</button>
+                  </div>`
+                : `<span class="muted">Juftlik kutilmoqda</span>`
+            }
+          </td>
+          <td><button class="btn btn-xs btn-primary" onclick="adminSaveSchedule('${m.id}')">Vaqtni saqlash</button></td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  // Subtab 3: Settings form (populate only if not focused)
+  if (document.activeElement?.closest('#form-admin-settings') == null) {
+    document.getElementById('set-title').value = appState.tournament.title;
+    document.getElementById('set-game').value = appState.tournament.game;
+    document.getElementById('set-deadline').value = appState.tournament.reg_deadline;
+    document.getElementById('set-min').value = appState.tournament.min_players;
+    document.getElementById('set-max').value = appState.tournament.max_players;
+    document.getElementById('set-locked').checked = Boolean(appState.tournament.roster_locked);
+  }
+
+  // Subtab 4: Referees & Audit
+  document.getElementById('admin-referees-list').innerHTML = appState.referees
+    .map(
+      (r) => `
+      <div class="player-item">
+        <div><strong>${r.name}</strong></div>
+        <span class="muted">${r.email}</span>
+      </div>`
+    )
+    .join('');
+
+  document.getElementById('admin-audit-list').innerHTML = appState.audit_logs
+    .map(
+      (l) => `
+      <div class="audit-item">
+        <div class="audit-meta">${l.time} · <strong>${l.actor}</strong> (${l.role})</div>
+        <div>${l.action}</div>
+      </div>`
+    )
+    .join('');
+}
+
+async function adminTeamStatus(teamId, status) {
+  try {
+    const res = await api('/api/admin/teams', 'POST', {
+      action: 'status',
+      team_id: teamId,
+      status,
+      actor: currentUser ? currentUser.name : 'Admin'
+    });
+    showToast(res.message);
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function adminDeleteTeam(teamId) {
+  try {
+    const res = await api('/api/admin/teams', 'POST', {
+      action: 'delete',
+      team_id: teamId,
+      actor: currentUser ? currentUser.name : 'Admin'
+    });
+    showToast(res.message);
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function generateBracket(shuffle) {
+  try {
+    const res = await api('/api/admin/bracket/generate', 'POST', {
+      shuffle,
+      actor: currentUser ? currentUser.name : 'Admin'
+    });
+    showToast(res.message);
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function adminSaveSchedule(matchId) {
+  const scheduled_at = document.getElementById(`adm-time-${matchId}`).value;
+  try {
+    const res = await api('/api/admin/matches/update', 'POST', {
+      mode: 'schedule',
+      match_id: matchId,
+      scheduled_at,
+      actor: currentUser ? currentUser.name : 'Admin'
+    });
+    showToast(res.message);
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+async function adminOverrideScore(matchId) {
+  const score1 = Number(document.getElementById(`adm-s1-${matchId}`).value);
+  const score2 = Number(document.getElementById(`adm-s2-${matchId}`).value);
+  try {
+    const res = await api('/api/admin/matches/update', 'POST', {
+      mode: 'override_score',
+      match_id: matchId,
+      score1,
+      score2,
+      actor: currentUser ? currentUser.name : 'Admin'
+    });
+    showToast(res.message);
+    await fetchState();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+}
+
+function renderAll() {
+  if (!appState) return;
+  document.getElementById('hdr-tournament-title').textContent = appState.tournament.title;
+  document.getElementById('strip-game').textContent = appState.tournament.game;
+  document.getElementById('strip-format').textContent = appState.tournament.format;
+  const lockEl = document.getElementById('strip-lock');
+  lockEl.textContent = appState.tournament.roster_locked ? 'MUZLATILGAN' : 'OCHIQ';
+  lockEl.className = appState.tournament.roster_locked ? 'text-warn' : 'text-ok';
+
+  renderPublicTab();
+  renderTeamsTab();
+  renderCaptainTab();
+  renderRefereeTab();
+  renderAdminTab();
+}
+
+async function fetchState() {
+  try {
+    appState = await api('/api/state');
+    renderAll();
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateAuthUI();
+  fetchState();
+  setInterval(fetchState, 4000);
+
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.querySelectorAll('.subtab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => switchSubtab(btn.dataset.subtab));
+  });
+
+  document.getElementById('btn-open-login').addEventListener('click', openLoginModal);
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    currentUser = null;
+    localStorage.removeItem('nexus_user');
+    updateAuthUI();
+    showToast('Tizimdan chiqildi.');
+  });
+
+  document.getElementById('form-login').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value;
+    const password = document.getElementById('login-password').value;
+    quickLogin(email, password);
+  });
+
+  document.getElementById('captain-team-select').addEventListener('change', renderCaptainTab);
+
+  document.getElementById('form-add-player').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const teamId = document.getElementById('captain-team-select').value;
+    const nickname = document.getElementById('plr-nick').value;
+    const game_id = document.getElementById('plr-gameid').value;
+    const role = document.getElementById('plr-role').value;
+    try {
+      await api('/api/teams/roster', 'POST', {
+        action: 'add',
+        team_id: teamId,
+        nickname,
+        game_id,
+        role,
+        is_sub: role === 'Zaxira'
+      });
+      document.getElementById('plr-nick').value = '';
+      document.getElementById('plr-gameid').value = '';
+      showToast('O‘yinchi tarkibga qo‘shildi!');
+      await fetchState();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById('form-register-team').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = document.getElementById('reg-team-name').value;
+    const tag = document.getElementById('reg-team-tag').value;
+    const captain_name = document.getElementById('reg-cap-name').value;
+    const captain_email = document.getElementById('reg-cap-email').value;
+    const rawPlayers = document.getElementById('reg-players').value.split(',').map((s) => s.trim()).filter(Boolean);
+    const members = rawPlayers.map((nick, i) => ({
+      nickname: nick,
+      game_id: `STEAM_0:1:${30000 + i}`,
+      role: i === 0 ? 'Sardor' : 'O‘yinchi'
+    }));
+    try {
+      const res = await api('/api/teams/register', 'POST', { name, tag, captain_name, captain_email, members });
+      document.getElementById('reg-team-name').value = '';
+      document.getElementById('reg-team-tag').value = '';
+      showToast(res.message);
+      await fetchState();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById('form-admin-add-team').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api('/api/admin/teams', 'POST', {
+        action: 'create',
+        name: document.getElementById('adm-new-team-name').value,
+        tag: document.getElementById('adm-new-team-tag').value,
+        captain_name: document.getElementById('adm-new-team-cap').value,
+        actor: currentUser ? currentUser.name : 'Admin'
+      });
+      document.getElementById('adm-new-team-name').value = '';
+      document.getElementById('adm-new-team-tag').value = '';
+      document.getElementById('adm-new-team-cap').value = '';
+      showToast(res.message);
+      await fetchState();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById('form-admin-settings').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api('/api/admin/tournament', 'POST', {
+        title: document.getElementById('set-title').value,
+        game: document.getElementById('set-game').value,
+        reg_deadline: document.getElementById('set-deadline').value,
+        min_players: Number(document.getElementById('set-min').value),
+        max_players: Number(document.getElementById('set-max').value),
+        roster_locked: document.getElementById('set-locked').checked,
+        actor: currentUser ? currentUser.name : 'Admin'
+      });
+      showToast(res.message);
+      await fetchState();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById('form-add-referee').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try {
+      const res = await api('/api/admin/referees', 'POST', {
+        name: document.getElementById('ref-name').value,
+        email: document.getElementById('ref-email').value,
+        actor: currentUser ? currentUser.name : 'Admin'
+      });
+      document.getElementById('ref-name').value = '';
+      document.getElementById('ref-email').value = '';
+      showToast(res.message);
+      await fetchState();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
+
+  document.getElementById('btn-demo-reset').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/admin/reset', 'POST', { actor: currentUser ? currentUser.name : 'Admin' });
+      showToast(res.message);
+      await fetchState();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  });
 });
-document.addEventListener("submit",async e=>{
- e.preventDefault();const f=e.target,fd=new FormData(f);
- try{
-  if(f.id==="loginForm"){const r=await api("/login","POST",{username:fd.get("username"),password:fd.get("password")});token=r.token;me=r.user;localStorage.setItem("nexus_token",token);closeModal();await refresh();toast("Xush kelibsiz, "+me.name)}
-  if(f.id==="applyForm"){const players=Array.from({length:5},(_,i)=>({name:fd.get("pname"+i),nickname:fd.get("pnick"+i)}));await api("/teams","POST",{name:fd.get("name"),players});closeModal();await refresh();toast("Jamoa arizasi yuborildi")}
-  if(f.id==="tournamentForm"){await api("/tournament","POST",Object.fromEntries(fd.entries()));await refresh();toast("Turnir ma’lumotlari saqlandi")}
-  if(f.classList.contains("schedule-form")){await api(`/matches/${f.dataset.match}/schedule`,"POST",{scheduledAt:fd.get("scheduledAt")});await refresh();toast("Uchrashuv vaqti saqlandi")}
-  if(f.classList.contains("result-form")){await api(`/matches/${f.dataset.match}/result`,"POST",{scoreA:fd.get("scoreA"),scoreB:fd.get("scoreB")});await refresh();toast("Natija tasdiqlandi va g‘olib keyingi bosqichga o‘tdi")}
- }catch(err){toast(err.message)}
-});
-async function init(){await refresh();if(token){try{const r=await api("/me");me=r.user;if(!me){token="";localStorage.removeItem("nexus_token")} }catch{token="";localStorage.removeItem("nexus_token")}await refresh()}render()}
-init();

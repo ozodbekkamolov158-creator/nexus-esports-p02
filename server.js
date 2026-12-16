@@ -1,174 +1,943 @@
-const http = require("http");
-const fs = require("fs");
-const path = require("path");
-const crypto = require("crypto");
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
 
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
-const DB_FILE = path.join(ROOT, "data", "db.json");
-const SECRET = process.env.JWT_SECRET || "nexus-esports-demo-secret-change-before-production";
-const MIME = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"application/javascript; charset=utf-8", ".json":"application/json; charset=utf-8", ".svg":"image/svg+xml" };
+const IS_VERCEL = Boolean(process.env.VERCEL || process.env.NOW_REGION);
+const DB_PATH = IS_VERCEL
+  ? path.join('/tmp', 'nexus_esports_p02_db.json')
+  : path.join(__dirname, 'data', 'db.json');
 
-function uid(prefix="id") { return prefix + "_" + crypto.randomBytes(5).toString("hex"); }
-function initialDB() {
-  const users = [
-    {id:"u_admin", name:"Aziz Tashkilotchi", username:"admin", password:"admin123", role:"organizer"},
-    {id:"u_ref", name:"Jasur Hakam", username:"referee", password:"ref123", role:"referee"},
-    ...Array.from({length:8}, (_,i)=>({id:"u_cap"+(i+1), name:"Sardor "+(i+1), username:"sardor"+(i+1), password:"team123", role:"captain", teamId:"team"+(i+1)}))
-  ];
-  const names = ["NEXUS","TITANS","PHOENIX","VORTEX","SHADOW","WOLVES","FALCONS","DRAGONS"];
-  const teams = names.map((name,i)=>({
-    id:"team"+(i+1), name, tag:name.slice(0,3), game:"Counter-Strike 2",
-    captainId:"u_cap"+(i+1), status:"approved",
-    members:[{id:uid("pl"),name:"Player "+(i+1)+"A",nickname:name+"_A"},{id:uid("pl"),name:"Player "+(i+1)+"B",nickname:name+"_B"},{id:uid("pl"),name:"Player "+(i+1)+"C",nickname:name+"_C"},{id:uid("pl"),name:"Player "+(i+1)+"D",nickname:name+"_D"},{id:uid("pl"),name:"Player "+(i+1)+"E",nickname:name+"_E"}],
-    createdAt:new Date().toISOString()
-  }));
+let cachedState = null;
+
+function nowFormatted() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function createDefaultState() {
   return {
-    users, teams,
-    tournament:{id:"cup_2026",name:"NEXUS Championship 2026",game:"Counter-Strike 2",description:"NEXUS Esports demo turniri. 8 ta jamoa, single-elimination format.",status:"registration",registrationDeadline:"2026-12-30",teamSize:5,organizer:"NEXUS Esports",prize:"5 000 000 so'm"},
-    matches:[], audit:[{id:uid("log"),action:"Demo ma'lumotlar yaratildi",by:"Tizim",at:new Date().toISOString()}]
+    tournament: {
+      id: 't-2026-cyber',
+      title: 'CYBER UNIVERSITY CUP 2026',
+      game: 'Counter-Strike 2 (5v5)',
+      format: 'Bo3 (2 g‘alabagacha)',
+      reg_deadline: '2026-12-20T18:00',
+      min_players: 5,
+      max_players: 6,
+      roster_locked: false,
+      status: 'ONGOING'
+    },
+    users: [
+      { id: 'u-admin', name: 'Bobur Karimov (Admin)', email: 'admin@nexus.uz', password: 'admin123', role: 'ORGANIZER' },
+      { id: 'u-ref1', name: 'Sardor Alimov (Bosh Hakam)', email: 'hakam@nexus.uz', password: 'hakam123', role: 'REFEREE' },
+      { id: 'u-ref2', name: 'Dilshod Raximov (Hakam)', email: 'hakam2@nexus.uz', password: 'hakam123', role: 'REFEREE' },
+      { id: 'u-cap1', name: 'Azizbek Tursunov', email: 'sardor@nexus.uz', password: 'sardor123', role: 'CAPTAIN', team_id: 'team-1' }
+    ],
+    teams: [
+      {
+        id: 'team-1',
+        name: 'Tashkent Wolves',
+        tag: 'TWL',
+        captain_name: 'Azizbek Tursunov',
+        captain_email: 'sardor@nexus.uz',
+        status: 'APPROVED',
+        seed: 1,
+        members: [
+          { id: 'm-101', nickname: 'WolfKing', game_id: 'STEAM_0:1:44102', role: 'Sardor / IGL', is_sub: false },
+          { id: 'm-102', nickname: 'ShadowUZ', game_id: 'STEAM_0:0:88219', role: 'AWPer', is_sub: false },
+          { id: 'm-103', nickname: 'Blaze99', game_id: 'STEAM_0:1:19283', role: 'Entry Fragger', is_sub: false },
+          { id: 'm-104', nickname: 'Kobra', game_id: 'STEAM_0:0:55120', role: 'Support', is_sub: false },
+          { id: 'm-105', nickname: 'Nomad', game_id: 'STEAM_0:1:77431', role: 'Lurker', is_sub: false },
+          { id: 'm-106', nickname: 'ViperSub', game_id: 'STEAM_0:0:99012', role: 'Zaxira', is_sub: true }
+        ]
+      },
+      {
+        id: 'team-2',
+        name: 'Samarkand Falcons',
+        tag: 'SMF',
+        captain_name: 'Javohir Qodirov',
+        captain_email: 'falcons@nexus.uz',
+        status: 'APPROVED',
+        seed: 2,
+        members: [
+          { id: 'm-201', nickname: 'FalconEye', game_id: 'STEAM_0:1:10234', role: 'Sardor', is_sub: false },
+          { id: 'm-202', nickname: 'RegistanPro', game_id: 'STEAM_0:0:20345', role: 'AWPer', is_sub: false },
+          { id: 'm-203', nickname: 'TemurX', game_id: 'STEAM_0:1:30456', role: 'Rifler', is_sub: false },
+          { id: 'm-204', nickname: 'Siyob', game_id: 'STEAM_0:0:40567', role: 'Support', is_sub: false },
+          { id: 'm-205', nickname: 'Afrosiyob', game_id: 'STEAM_0:1:50678', role: 'Entry', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-3',
+        name: 'Cyber Tigers',
+        tag: 'CTG',
+        captain_name: 'Bekzod Xolmatov',
+        captain_email: 'tigers@nexus.uz',
+        status: 'APPROVED',
+        seed: 3,
+        members: [
+          { id: 'm-301', nickname: 'TigerClaw', game_id: 'STEAM_0:1:61001', role: 'Sardor', is_sub: false },
+          { id: 'm-302', nickname: 'Hexa', game_id: 'STEAM_0:0:61002', role: 'AWPer', is_sub: false },
+          { id: 'm-303', nickname: 'ByteForce', game_id: 'STEAM_0:1:61003', role: 'Entry', is_sub: false },
+          { id: 'm-304', nickname: 'ZeroPing', game_id: 'STEAM_0:0:61004', role: 'Support', is_sub: false },
+          { id: 'm-305', nickname: 'MatrixUZ', game_id: 'STEAM_0:1:61005', role: 'Lurker', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-4',
+        name: 'Registan Gaming',
+        tag: 'RGS',
+        captain_name: 'Otabek Nurmatov',
+        captain_email: 'registan@nexus.uz',
+        status: 'APPROVED',
+        seed: 4,
+        members: [
+          { id: 'm-401', nickname: 'OtaPRO', game_id: 'STEAM_0:1:71001', role: 'Sardor', is_sub: false },
+          { id: 'm-402', nickname: 'Mirzo', game_id: 'STEAM_0:0:71002', role: 'AWPer', is_sub: false },
+          { id: 'm-403', nickname: 'Ulugbek', game_id: 'STEAM_0:1:71003', role: 'Rifler', is_sub: false },
+          { id: 'm-404', nickname: 'Sherdor', game_id: 'STEAM_0:0:71004', role: 'Support', is_sub: false },
+          { id: 'm-405', nickname: 'TillaKori', game_id: 'STEAM_0:1:71005', role: 'Entry', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-5',
+        name: 'Bukhara Titans',
+        tag: 'BKT',
+        captain_name: 'Sherzod Muminov',
+        captain_email: 'bukhara@nexus.uz',
+        status: 'APPROVED',
+        seed: 5,
+        members: [
+          { id: 'm-501', nickname: 'TitanUZ', game_id: 'STEAM_0:1:81001', role: 'Sardor', is_sub: false },
+          { id: 'm-502', nickname: 'ArkGuard', game_id: 'STEAM_0:0:81002', role: 'AWPer', is_sub: false },
+          { id: 'm-503', nickname: 'Minorai', game_id: 'STEAM_0:1:81003', role: 'Rifler', is_sub: false },
+          { id: 'm-504', nickname: 'Samanid', game_id: 'STEAM_0:0:81004', role: 'Support', is_sub: false },
+          { id: 'm-505', nickname: 'Zindon', game_id: 'STEAM_0:1:81005', role: 'Entry', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-6',
+        name: 'Fergana Vortex',
+        tag: 'FGV',
+        captain_name: 'Dostonbek Yusupov',
+        captain_email: 'fergana@nexus.uz',
+        status: 'APPROVED',
+        seed: 6,
+        members: [
+          { id: 'm-601', nickname: 'VortexLead', game_id: 'STEAM_0:1:91001', role: 'Sardor', is_sub: false },
+          { id: 'm-602', nickname: 'VodiySniper', game_id: 'STEAM_0:0:91002', role: 'AWPer', is_sub: false },
+          { id: 'm-603', nickname: 'StormUZ', game_id: 'STEAM_0:1:91003', role: 'Rifler', is_sub: false },
+          { id: 'm-604', nickname: 'Margilan', game_id: 'STEAM_0:0:91004', role: 'Support', is_sub: false },
+          { id: 'm-605', nickname: 'KokandX', game_id: 'STEAM_0:1:91005', role: 'Entry', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-7',
+        name: 'Khiva Dragons',
+        tag: 'KVD',
+        captain_name: 'Jasur Matyakubov',
+        captain_email: 'khiva@nexus.uz',
+        status: 'APPROVED',
+        seed: 7,
+        members: [
+          { id: 'm-701', nickname: 'DragonFire', game_id: 'STEAM_0:1:12001', role: 'Sardor', is_sub: false },
+          { id: 'm-702', nickname: 'IchanQala', game_id: 'STEAM_0:0:12002', role: 'AWPer', is_sub: false },
+          { id: 'm-703', nickname: 'Xorazm', game_id: 'STEAM_0:1:12003', role: 'Rifler', is_sub: false },
+          { id: 'm-704', nickname: 'Amudaryo', game_id: 'STEAM_0:0:12004', role: 'Support', is_sub: false },
+          { id: 'm-705', nickname: 'Jayhun', game_id: 'STEAM_0:1:12005', role: 'Entry', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-8',
+        name: 'Andijan Pulse',
+        tag: 'ANP',
+        captain_name: 'Mirjalol Ergashev',
+        captain_email: 'andijan@nexus.uz',
+        status: 'APPROVED',
+        seed: 8,
+        members: [
+          { id: 'm-801', nickname: 'PulseBeat', game_id: 'STEAM_0:1:13001', role: 'Sardor', is_sub: false },
+          { id: 'm-802', nickname: 'BoburSniper', game_id: 'STEAM_0:0:13002', role: 'AWPer', is_sub: false },
+          { id: 'm-803', nickname: 'AsakaPro', game_id: 'STEAM_0:1:13003', role: 'Rifler', is_sub: false },
+          { id: 'm-804', nickname: 'Shahrixon', game_id: 'STEAM_0:0:13004', role: 'Support', is_sub: false },
+          { id: 'm-805', nickname: 'Khanabad', game_id: 'STEAM_0:1:13005', role: 'Entry', is_sub: false }
+        ]
+      },
+      {
+        id: 'team-9',
+        name: 'Nukus Cyber',
+        tag: 'NKC',
+        captain_name: 'Timur Jumaniyazov',
+        captain_email: 'nukus@nexus.uz',
+        status: 'PENDING',
+        seed: 9,
+        members: [
+          { id: 'm-901', nickname: 'AralStorm', game_id: 'STEAM_0:1:14001', role: 'Sardor', is_sub: false },
+          { id: 'm-902', nickname: 'Savitsky', game_id: 'STEAM_0:0:14002', role: 'AWPer', is_sub: false },
+          { id: 'm-903', nickname: 'Qoraqalpoq', game_id: 'STEAM_0:1:14003', role: 'Rifler', is_sub: false },
+          { id: 'm-904', nickname: 'Ustyurt', game_id: 'STEAM_0:0:14004', role: 'Support', is_sub: false },
+          { id: 'm-905', nickname: 'Moynaq', game_id: 'STEAM_0:1:14005', role: 'Entry', is_sub: false }
+        ]
+      }
+    ],
+    matches: [
+      {
+        id: 'QF-1',
+        round: 'QF',
+        round_name: 'Chorak Final 1',
+        team1_id: 'team-1',
+        team2_id: 'team-2',
+        score1: 0,
+        score2: 0,
+        status: 'LIVE',
+        winner_id: null,
+        next_match_id: 'SF-1',
+        next_slot: 1,
+        waiting_label_1: 'Kutilmoqda',
+        waiting_label_2: 'Kutilmoqda',
+        scheduled_at: '16.12.2026 18:00'
+      },
+      {
+        id: 'QF-2',
+        round: 'QF',
+        round_name: 'Chorak Final 2',
+        team1_id: 'team-3',
+        team2_id: 'team-4',
+        score1: 0,
+        score2: 0,
+        status: 'UPCOMING',
+        winner_id: null,
+        next_match_id: 'SF-1',
+        next_slot: 2,
+        waiting_label_1: 'Kutilmoqda',
+        waiting_label_2: 'Kutilmoqda',
+        scheduled_at: '16.12.2026 19:30'
+      },
+      {
+        id: 'QF-3',
+        round: 'QF',
+        round_name: 'Chorak Final 3',
+        team1_id: 'team-5',
+        team2_id: 'team-6',
+        score1: 0,
+        score2: 0,
+        status: 'UPCOMING',
+        winner_id: null,
+        next_match_id: 'SF-2',
+        next_slot: 1,
+        waiting_label_1: 'Kutilmoqda',
+        waiting_label_2: 'Kutilmoqda',
+        scheduled_at: '16.12.2026 21:00'
+      },
+      {
+        id: 'QF-4',
+        round: 'QF',
+        round_name: 'Chorak Final 4',
+        team1_id: 'team-7',
+        team2_id: 'team-8',
+        score1: 0,
+        score2: 0,
+        status: 'UPCOMING',
+        winner_id: null,
+        next_match_id: 'SF-2',
+        next_slot: 2,
+        waiting_label_1: 'Kutilmoqda',
+        waiting_label_2: 'Kutilmoqda',
+        scheduled_at: '16.12.2026 22:30'
+      },
+      {
+        id: 'SF-1',
+        round: 'SF',
+        round_name: 'Yarim Final 1',
+        team1_id: null,
+        team2_id: null,
+        score1: 0,
+        score2: 0,
+        status: 'WAITING',
+        winner_id: null,
+        next_match_id: 'FINAL',
+        next_slot: 1,
+        waiting_label_1: 'Kutilmoqda (QF-1 g‘olibi)',
+        waiting_label_2: 'Kutilmoqda (QF-2 g‘olibi)',
+        scheduled_at: '17.12.2026 18:00'
+      },
+      {
+        id: 'SF-2',
+        round: 'SF',
+        round_name: 'Yarim Final 2',
+        team1_id: null,
+        team2_id: null,
+        score1: 0,
+        score2: 0,
+        status: 'WAITING',
+        winner_id: null,
+        next_match_id: 'FINAL',
+        next_slot: 2,
+        waiting_label_1: 'Kutilmoqda (QF-3 g‘olibi)',
+        waiting_label_2: 'Kutilmoqda (QF-4 g‘olibi)',
+        scheduled_at: '17.12.2026 20:00'
+      },
+      {
+        id: 'FINAL',
+        round: 'FINAL',
+        round_name: 'GRAND FINAL',
+        team1_id: null,
+        team2_id: null,
+        score1: 0,
+        score2: 0,
+        status: 'WAITING',
+        winner_id: null,
+        next_match_id: null,
+        next_slot: null,
+        waiting_label_1: 'Kutilmoqda (SF-1 g‘olibi)',
+        waiting_label_2: 'Kutilmoqda (SF-2 g‘olibi)',
+        scheduled_at: '18.12.2026 20:00'
+      }
+    ],
+    audit_logs: [
+      {
+        id: 'log-1',
+        time: nowFormatted(),
+        actor: 'Bobur Karimov (Admin)',
+        role: 'ORGANIZER',
+        action: '8 ta tasdiqlangan jamoadan Single Elimination turnir setkasi shakllantirildi.'
+      }
+    ]
   };
 }
-function loadDB() {
-  if (!fs.existsSync(DB_FILE)) { fs.mkdirSync(path.dirname(DB_FILE),{recursive:true}); fs.writeFileSync(DB_FILE,JSON.stringify(initialDB(),null,2)); }
-  return JSON.parse(fs.readFileSync(DB_FILE,"utf8"));
-}
-let db = loadDB();
-function save() { fs.writeFileSync(DB_FILE,JSON.stringify(db,null,2)); }
-function audit(action,user) { db.audit.unshift({id:uid("log"),action,by:user?.name||"Tizim",at:new Date().toISOString()}); db.audit=db.audit.slice(0,100); }
-function safeUser(u) { if(!u)return null; const {password,...rest}=u; return rest; }
-function sign(payload) {
-  const body=Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const sig=crypto.createHmac("sha256",SECRET).update(body).digest("base64url");
-  return body+"."+sig;
-}
-function verify(token) {
+
+function saveState(state) {
+  cachedState = state;
   try {
-    const [body,sig]=token.split(".");
-    const expected=crypto.createHmac("sha256",SECRET).update(body).digest();
-    const actual=Buffer.from(sig,"base64url");
-    if(actual.length!==expected.length || !crypto.timingSafeEqual(actual,expected)) return null;
-    const p=JSON.parse(Buffer.from(body,"base64url").toString());
-    if(p.exp<Date.now()) return null;
-    return db.users.find(u=>u.id===p.sub)||null;
-  } catch { return null; }
+    const dir = path.dirname(DB_PATH);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(DB_PATH, JSON.stringify(state, null, 2), 'utf8');
+  } catch (err) {
+    // Vercel serverless xotirada ishlaydi, fayl yozish xatosini e'tiborsiz qoldiramiz
+  }
 }
-function send(res,status,data,headers={}) {
-  res.writeHead(status,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store",...headers});
-  res.end(JSON.stringify(data));
+
+function loadState() {
+  if (cachedState) return cachedState;
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      const raw = fs.readFileSync(DB_PATH, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.tournament && Array.isArray(parsed.matches)) {
+        cachedState = parsed;
+        return cachedState;
+      }
+    }
+  } catch (err) {
+    // Fallback to default
+  }
+  const initial = createDefaultState();
+  saveState(initial);
+  return initial;
 }
-function bodyJSON(req) {
-  return new Promise((resolve,reject)=>{
-    let raw=""; req.on("data",c=>{raw+=c; if(raw.length>1e6) reject(new Error("So'rov juda katta"));});
-    req.on("end",()=>{try{resolve(raw?JSON.parse(raw):{});}catch{reject(new Error("JSON formati noto'g'ri"));}});
+
+function addAudit(state, actor, role, action) {
+  state.audit_logs.unshift({
+    id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    time: nowFormatted(),
+    actor: actor || 'Tizim',
+    role: role || 'SYSTEM',
+    action
+  });
+  if (state.audit_logs.length > 50) {
+    state.audit_logs = state.audit_logs.slice(0, 50);
+  }
+}
+
+function isValidBo3Score(s1, s2) {
+  return (
+    (s1 === 2 && s2 === 0) ||
+    (s1 === 2 && s2 === 1) ||
+    (s1 === 0 && s2 === 2) ||
+    (s1 === 1 && s2 === 2)
+  );
+}
+
+function applyMatchResult(state, match, s1, s2, actorName, actorRole, isOverride = false) {
+  match.score1 = s1;
+  match.score2 = s2;
+  match.status = 'CONFIRMED';
+  const winnerId = s1 > s2 ? match.team1_id : match.team2_id;
+  match.winner_id = winnerId;
+
+  const t1 = state.teams.find((t) => t.id === match.team1_id);
+  const t2 = state.teams.find((t) => t.id === match.team2_id);
+  const winnerTeam = state.teams.find((t) => t.id === winnerId);
+
+  if (match.next_match_id) {
+    const nextMatch = state.matches.find((m) => m.id === match.next_match_id);
+    if (nextMatch) {
+      if (match.next_slot === 1) {
+        nextMatch.team1_id = winnerId;
+      } else if (match.next_slot === 2) {
+        nextMatch.team2_id = winnerId;
+      }
+      if (nextMatch.team1_id && nextMatch.team2_id && nextMatch.status === 'WAITING') {
+        nextMatch.status = 'LIVE';
+      }
+    }
+  }
+
+  const prefix = isOverride ? '[Admin Tahriri] ' : '';
+  addAudit(
+    state,
+    actorName,
+    actorRole,
+    `${prefix}${match.id} (${t1 ? t1.name : 'TBD'} vs ${t2 ? t2.name : 'TBD'}) natijasi ${s1}:${s2} deb tasdiqlandi. G‘olib: ${winnerTeam ? winnerTeam.name : winnerId}.`
+  );
+}
+
+function buildBracketFromApproved(state, shuffle = false) {
+  let approved = state.teams.filter((t) => t.status === 'APPROVED');
+  if (approved.length < 8) {
+    throw new Error(`Setka yaratish uchun kamida 8 ta tasdiqlangan jamoa kerak (hozir: ${approved.length} ta).`);
+  }
+  approved = approved.slice(0, 8);
+  if (shuffle) {
+    for (let i = approved.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [approved[i], approved[j]] = [approved[j], approved[i]];
+    }
+  }
+  approved.forEach((t, idx) => {
+    t.seed = idx + 1;
+  });
+
+  state.matches = [
+    {
+      id: 'QF-1',
+      round: 'QF',
+      round_name: 'Chorak Final 1',
+      team1_id: approved[0].id,
+      team2_id: approved[1].id,
+      score1: 0,
+      score2: 0,
+      status: 'LIVE',
+      winner_id: null,
+      next_match_id: 'SF-1',
+      next_slot: 1,
+      waiting_label_1: 'Kutilmoqda',
+      waiting_label_2: 'Kutilmoqda',
+      scheduled_at: '16.12.2026 18:00'
+    },
+    {
+      id: 'QF-2',
+      round: 'QF',
+      round_name: 'Chorak Final 2',
+      team1_id: approved[2].id,
+      team2_id: approved[3].id,
+      score1: 0,
+      score2: 0,
+      status: 'UPCOMING',
+      winner_id: null,
+      next_match_id: 'SF-1',
+      next_slot: 2,
+      waiting_label_1: 'Kutilmoqda',
+      waiting_label_2: 'Kutilmoqda',
+      scheduled_at: '16.12.2026 19:30'
+    },
+    {
+      id: 'QF-3',
+      round: 'QF',
+      round_name: 'Chorak Final 3',
+      team1_id: approved[4].id,
+      team2_id: approved[5].id,
+      score1: 0,
+      score2: 0,
+      status: 'UPCOMING',
+      winner_id: null,
+      next_match_id: 'SF-2',
+      next_slot: 1,
+      waiting_label_1: 'Kutilmoqda',
+      waiting_label_2: 'Kutilmoqda',
+      scheduled_at: '16.12.2026 21:00'
+    },
+    {
+      id: 'QF-4',
+      round: 'QF',
+      round_name: 'Chorak Final 4',
+      team1_id: approved[6].id,
+      team2_id: approved[7].id,
+      score1: 0,
+      score2: 0,
+      status: 'UPCOMING',
+      winner_id: null,
+      next_match_id: 'SF-2',
+      next_slot: 2,
+      waiting_label_1: 'Kutilmoqda',
+      waiting_label_2: 'Kutilmoqda',
+      scheduled_at: '16.12.2026 22:30'
+    },
+    {
+      id: 'SF-1',
+      round: 'SF',
+      round_name: 'Yarim Final 1',
+      team1_id: null,
+      team2_id: null,
+      score1: 0,
+      score2: 0,
+      status: 'WAITING',
+      winner_id: null,
+      next_match_id: 'FINAL',
+      next_slot: 1,
+      waiting_label_1: 'Kutilmoqda (QF-1 g‘olibi)',
+      waiting_label_2: 'Kutilmoqda (QF-2 g‘olibi)',
+      scheduled_at: '17.12.2026 18:00'
+    },
+    {
+      id: 'SF-2',
+      round: 'SF',
+      round_name: 'Yarim Final 2',
+      team1_id: null,
+      team2_id: null,
+      score1: 0,
+      score2: 0,
+      status: 'WAITING',
+      winner_id: null,
+      next_match_id: 'FINAL',
+      next_slot: 2,
+      waiting_label_1: 'Kutilmoqda (QF-3 g‘olibi)',
+      waiting_label_2: 'Kutilmoqda (QF-4 g‘olibi)',
+      scheduled_at: '17.12.2026 20:00'
+    },
+    {
+      id: 'FINAL',
+      round: 'FINAL',
+      round_name: 'GRAND FINAL',
+      team1_id: null,
+      team2_id: null,
+      score1: 0,
+      score2: 0,
+      status: 'WAITING',
+      winner_id: null,
+      next_match_id: null,
+      next_slot: null,
+      waiting_label_1: 'Kutilmoqda (SF-1 g‘olibi)',
+      waiting_label_2: 'Kutilmoqda (SF-2 g‘olibi)',
+      scheduled_at: '18.12.2026 20:00'
+    }
+  ];
+}
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store'
+  });
+  res.end(JSON.stringify(payload));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > 1e6) {
+        reject(new Error('Payload too large'));
+      }
+    });
+    req.on('end', () => {
+      if (!data) return resolve({});
+      try {
+        resolve(JSON.parse(data));
+      } catch (e) {
+        reject(new Error('Invalid JSON'));
+      }
+    });
+    req.on('error', reject);
   });
 }
-function auth(req) {
-  const h=req.headers.authorization||"";
-  return h.startsWith("Bearer ")?verify(h.slice(7)):null;
-}
-function requireRole(user, roles) { return !!user && roles.includes(user.role); }
-function publicState() {
-  return {tournament:db.tournament,teams:db.teams.map(t=>({...t,captainName:db.users.find(u=>u.id===t.captainId)?.name||"—"})),matches:db.matches,audit:db.audit.slice(0,12)};
-}
-function nextMatchId(round, slot) { return `R${round}-M${slot}`; }
-function generateBracket(user) {
-  const approved=db.teams.filter(t=>t.status==="approved");
-  if(approved.length!==8) throw new Error(`Setka yaratish uchun aynan 8 ta tasdiqlangan jamoa kerak. Hozir: ${approved.length}`);
-  if(db.matches.length) throw new Error("Turnir setkasi allaqachon yaratilgan.");
-  const shuffled=[...approved].sort(()=>Math.random()-.5);
-  const matches=[];
-  for(let i=0;i<4;i++) matches.push({id:nextMatchId(1,i+1),round:1,roundName:"Chorak final",slot:i+1,teamA:shuffled[i*2].id,teamB:shuffled[i*2+1].id,scoreA:null,scoreB:null,status:"scheduled",scheduledAt:null,winnerId:null,refereeId:null,confirmedAt:null});
-  for(let i=0;i<2;i++) matches.push({id:nextMatchId(2,i+1),round:2,roundName:"Yarim final",slot:i+1,teamA:null,teamB:null,scoreA:null,scoreB:null,status:"waiting",scheduledAt:null,winnerId:null,refereeId:null,confirmedAt:null});
-  matches.push({id:nextMatchId(3,1),round:3,roundName:"Final",slot:1,teamA:null,teamB:null,scoreA:null,scoreB:null,status:"waiting",scheduledAt:null,winnerId:null,refereeId:null,confirmedAt:null});
-  db.matches=matches; db.tournament.status="ongoing"; audit("8 jamoa uchun turnir setkasi yaratildi",user); save();
-}
-function advanceWinner(match) {
-  const targetRound=match.round+1;
-  if(targetRound>3) { db.tournament.status="completed"; return; }
-  const targetSlot=Math.ceil(match.slot/2);
-  const target=db.matches.find(m=>m.round===targetRound&&m.slot===targetSlot);
-  if(!target) return;
-  if(match.slot%2===1) target.teamA=match.winnerId; else target.teamB=match.winnerId;
-  if(target.teamA && target.teamB && target.status==="waiting") target.status="scheduled";
-}
-const server=http.createServer(async(req,res)=>{
-  const url=new URL(req.url,"http://localhost");
-  if(req.method==="GET" && url.pathname.startsWith("/api/")) {
-    if(url.pathname==="/api/state") return send(res,200,publicState());
-    if(url.pathname==="/api/me") { const u=auth(req); return send(res,200,{user:safeUser(u)}); }
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
+};
+
+function serveStatic(req, res, pathname) {
+  let cleanPath = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+  cleanPath = path.normalize(cleanPath).replace(/^(\.\.[\/\\])+/, '');
+  const fullPath = path.join(__dirname, 'public', cleanPath);
+
+  if (!fullPath.startsWith(path.join(__dirname, 'public'))) {
+    res.writeHead(403);
+    return res.end('Forbidden');
   }
-  if(req.method==="POST" && url.pathname==="/api/login") {
-    try {
-      const b=await bodyJSON(req); const u=db.users.find(x=>x.username===String(b.username||"").trim()&&x.password===b.password);
-      if(!u) return send(res,401,{error:"Login yoki parol noto'g'ri."});
-      const token=sign({sub:u.id,exp:Date.now()+12*60*60*1000});
-      return send(res,200,{token,user:safeUser(u)});
-    } catch(e){return send(res,400,{error:e.message});}
-  }
-  if(url.pathname.startsWith("/api/")) {
-    const user=auth(req);
-    if(!user) return send(res,401,{error:"Avval tizimga kiring."});
-    try {
-      const b=await bodyJSON(req);
-      if(req.method==="POST" && url.pathname==="/api/tournament") {
-        if(!requireRole(user,["organizer"])) return send(res,403,{error:"Faqat tashkilotchi."});
-        const name=String(b.name||"").trim(); if(name.length<3) return send(res,400,{error:"Turnir nomi kamida 3 ta belgidan iborat bo'lsin."});
-        db.tournament={...db.tournament,name,game:String(b.game||db.tournament.game),description:String(b.description||""),registrationDeadline:b.registrationDeadline||db.tournament.registrationDeadline,teamSize:5,prize:String(b.prize||db.tournament.prize)};
-        audit("Turnir ma'lumotlari yangilandi",user); save(); return send(res,200,{ok:true});
+
+  fs.readFile(fullPath, (err, content) => {
+    if (err) {
+      if (err.code === 'ENOENT') {
+        // Fallback to index.html for SPA routes
+        fs.readFile(path.join(__dirname, 'public', 'index.html'), (err2, indexContent) => {
+          if (err2) {
+            res.writeHead(404);
+            return res.end('Not Found');
+          }
+          res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+          res.end(indexContent);
+        });
+        return;
       }
-      if(req.method==="POST" && url.pathname==="/api/teams") {
-        if(!requireRole(user,["captain"])) return send(res,403,{error:"Faqat sardor jamoa yuborishi mumkin."});
-        if(db.teams.some(t=>t.captainId===user.id)) return send(res,409,{error:"Sizda allaqachon jamoa mavjud."});
-        const name=String(b.name||"").trim(); const players=Array.isArray(b.players)?b.players:[];
-        if(name.length<2 || players.length!==5 || players.some(p=>!String(p.name||"").trim()||!String(p.nickname||"").trim())) return send(res,400,{error:"Jamoa nomi va 5 nafar o'yinchining ism/nicki to'liq bo'lishi kerak."});
-        const team={id:uid("team"),name,tag:name.replace(/[^a-z0-9]/gi,"").slice(0,5).toUpperCase(),game:db.tournament.game,captainId:user.id,status:"pending",members:players.map(p=>({id:uid("pl"),name:String(p.name).trim(),nickname:String(p.nickname).trim()})),createdAt:new Date().toISOString()};
-        db.teams.push(team); audit(`${name} jamoasi ariza yubordi`,user); save(); return send(res,201,{team});
-      }
-      if(req.method==="POST" && url.pathname.startsWith("/api/teams/") && url.pathname.endsWith("/decision")) {
-        if(!requireRole(user,["organizer"])) return send(res,403,{error:"Faqat tashkilotchi."});
-        const id=url.pathname.split("/")[3],team=db.teams.find(t=>t.id===id);
-        if(!team) return send(res,404,{error:"Jamoa topilmadi."});
-        if(!["approved","rejected","pending"].includes(b.status)) return send(res,400,{error:"Holat noto'g'ri."});
-        team.status=b.status; audit(`${team.name} jamoasi: ${b.status}`,user); save(); return send(res,200,{ok:true});
-      }
-      if(req.method==="POST" && url.pathname==="/api/bracket/generate") {
-        if(!requireRole(user,["organizer"])) return send(res,403,{error:"Faqat tashkilotchi."});
-        generateBracket(user); return send(res,200,{ok:true});
-      }
-      if(req.method==="POST" && url.pathname.startsWith("/api/matches/") && url.pathname.endsWith("/schedule")) {
-        if(!requireRole(user,["organizer"])) return send(res,403,{error:"Faqat tashkilotchi."});
-        const id=url.pathname.split("/")[3],m=db.matches.find(x=>x.id===id);
-        if(!m) return send(res,404,{error:"Uchrashuv topilmadi."});
-        if(m.status==="completed") return send(res,409,{error:"Yakunlangan uchrashuv vaqtini o'zgartirib bo'lmaydi."});
-        if(!m.teamA||!m.teamB) return send(res,400,{error:"Ikkala jamoa aniqlanmaguncha vaqt belgilanmaydi."});
-        if(!b.scheduledAt || isNaN(Date.parse(b.scheduledAt))) return send(res,400,{error:"To'g'ri sana va vaqt kiriting."});
-        m.scheduledAt=new Date(b.scheduledAt).toISOString(); m.status="scheduled"; audit(`${m.id} uchrashuv vaqti belgilandi`,user); save(); return send(res,200,{ok:true});
-      }
-      if(req.method==="POST" && url.pathname.startsWith("/api/matches/") && url.pathname.endsWith("/result")) {
-        if(!requireRole(user,["referee","organizer"])) return send(res,403,{error:"Faqat hakam yoki tashkilotchi."});
-        const id=url.pathname.split("/")[3],m=db.matches.find(x=>x.id===id);
-        if(!m) return send(res,404,{error:"Uchrashuv topilmadi."});
-        if(m.status==="completed") return send(res,409,{error:"Bu natija avval tasdiqlangan."});
-        if(!m.teamA||!m.teamB) return send(res,400,{error:"Ikkala jamoa ham aniqlangan bo'lishi kerak."});
-        const a=Number(b.scoreA),c=Number(b.scoreB);
-        if(!Number.isInteger(a)||!Number.isInteger(c)||a<0||c<0||a===c) return send(res,400,{error:"Hisob butun, manfiy bo'lmagan va durangsiz bo'lishi kerak."});
-        m.scoreA=a;m.scoreB=c;m.winnerId=a>c?m.teamA:m.teamB;m.status="completed";m.refereeId=user.id;m.confirmedAt=new Date().toISOString();
-        advanceWinner(m); audit(`${m.id} natijasi ${a}:${c} tasdiqlandi`,user); save(); return send(res,200,{ok:true,winnerId:m.winnerId});
-      }
-      if(req.method==="POST" && url.pathname==="/api/reset-demo") {
-        if(!requireRole(user,["organizer"])) return send(res,403,{error:"Faqat tashkilotchi."});
-        db=initialDB(); save(); return send(res,200,{ok:true});
-      }
-      return send(res,404,{error:"API endpoint topilmadi."});
-    } catch(e) { return send(res,400,{error:e.message||"Xatolik yuz berdi."}); }
-  }
-  let file=url.pathname==="/"?"index.html":decodeURIComponent(url.pathname.slice(1));
-  const full=path.resolve(ROOT,"public",file);
-  if(!full.startsWith(path.resolve(ROOT,"public")+path.sep) && full!==path.resolve(ROOT,"public","index.html")) return send(res,403,{error:"Forbidden"});
-  fs.readFile(full,(err,data)=>{
-    if(err){res.writeHead(404,{"Content-Type":"text/plain; charset=utf-8"});res.end("Sahifa topilmadi");return;}
-    res.writeHead(200,{"Content-Type":MIME[path.extname(full)]||"application/octet-stream"});res.end(data);
+      res.writeHead(500);
+      return res.end('Server Error');
+    }
+    const ext = path.extname(fullPath).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-cache'
+    });
+    res.end(content);
   });
-});
-server.listen(PORT,()=>console.log(`NEXUS Esports ishga tushdi: http://localhost:${PORT}`));
+}
+
+async function handleRequest(req, res) {
+  const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = parsedUrl.pathname;
+  const method = req.method.toUpperCase();
+
+  try {
+    // 1. GET STATE (Public & Authenticated)
+    if (method === 'GET' && pathname === '/api/state') {
+      const state = loadState();
+      return sendJson(res, 200, {
+        ok: true,
+        tournament: state.tournament,
+        teams: state.teams,
+        matches: state.matches,
+        audit_logs: state.audit_logs,
+        referees: state.users.filter((u) => u.role === 'REFEREE').map((u) => ({ id: u.id, name: u.name, email: u.email }))
+      });
+    }
+
+    // 2. LOGIN
+    if (method === 'POST' && pathname === '/api/login') {
+      const body = await readBody(req);
+      const state = loadState();
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '').trim();
+      const user = state.users.find((u) => u.email.toLowerCase() === email && u.password === password);
+      if (!user) {
+        return sendJson(res, 401, { ok: false, error: 'Email yoki parol noto‘g‘ri!' });
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        user: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          team_id: user.team_id || null
+        }
+      });
+    }
+
+    // 3. REFEREE CONFIRM SCORE
+    if (method === 'POST' && pathname === '/api/matches/confirm') {
+      const body = await readBody(req);
+      const state = loadState();
+      const match = state.matches.find((m) => m.id === body.match_id);
+      if (!match) {
+        return sendJson(res, 404, { ok: false, error: 'Uchrashuv topilmadi.' });
+      }
+      if (!match.team1_id || !match.team2_id) {
+        return sendJson(res, 400, { ok: false, error: 'Ikkala jamoa ham aniqlanmaguncha hisob kiritib bo‘lmaydi.' });
+      }
+      const s1 = Number(body.score1);
+      const s2 = Number(body.score2);
+      if (!isValidBo3Score(s1, s2)) {
+        return sendJson(res, 400, {
+          ok: false,
+          error: 'Bo3 formatida faqat 2:0, 2:1, 0:2 yoki 1:2 hisoblari tasdiqlanadi!'
+        });
+      }
+      applyMatchResult(state, match, s1, s2, body.actor || 'Hakam', 'REFEREE', false);
+      saveState(state);
+      return sendJson(res, 200, { ok: true, message: `${match.id} natijasi (${s1}:${s2}) tasdiqlandi!` });
+    }
+
+    // 4. CAPTAIN: REGISTER NEW TEAM
+    if (method === 'POST' && pathname === '/api/teams/register') {
+      const body = await readBody(req);
+      const state = loadState();
+      if (state.tournament.roster_locked) {
+        return sendJson(res, 400, { ok: false, error: 'Tashkilotchi tarkiblarni muzlatgan (Roster Lock). Yangi ariza yopiq.' });
+      }
+      const name = String(body.name || '').trim();
+      const tag = String(body.tag || '').trim().toUpperCase().slice(0, 4) || 'NEW';
+      const captainName = String(body.captain_name || '').trim();
+      const captainEmail = String(body.captain_email || '').trim().toLowerCase();
+      const members = Array.isArray(body.members) ? body.members : [];
+
+      if (!name || !captainName) {
+        return sendJson(res, 400, { ok: false, error: 'Jamoa nomi va sardor ismi kiritilishi shart.' });
+      }
+      if (members.length < state.tournament.min_players || members.length > state.tournament.max_players) {
+        return sendJson(res, 400, {
+          ok: false,
+          error: `Jamoa tarkibida ${state.tournament.min_players} dan ${state.tournament.max_players} tagacha o‘yinchi bo‘lishi shart.`
+        });
+      }
+
+      const newTeamId = 'team-' + Date.now();
+      const newTeam = {
+        id: newTeamId,
+        name,
+        tag,
+        captain_name: captainName,
+        captain_email: captainEmail || `cap_${Date.now()}@nexus.uz`,
+        status: 'PENDING',
+        seed: state.teams.length + 1,
+        members: members.map((m, i) => ({
+          id: 'm-' + Date.now() + '-' + i,
+          nickname: String(m.nickname || '').trim(),
+          game_id: String(m.game_id || '').trim() || `STEAM_0:1:${10000 + i}`,
+          role: String(m.role || (i === 0 ? 'Sardor' : 'O‘yinchi')).trim(),
+          is_sub: i >= 5
+        }))
+      };
+      state.teams.push(newTeam);
+      addAudit(state, captainName, 'CAPTAIN', `Yangi jamoa ariza topshirdi: "${name}" [${tag}] (${newTeam.members.length} o‘yinchi).`);
+      saveState(state);
+      return sendJson(res, 200, { ok: true, team: newTeam, message: 'Ariza yuborildi! Admin tasdiqlashini kuting.' });
+    }
+
+    // 5. CAPTAIN: UPDATE ROSTER
+    if (method === 'POST' && pathname === '/api/teams/roster') {
+      const body = await readBody(req);
+      const state = loadState();
+      if (state.tournament.roster_locked) {
+        return sendJson(res, 400, { ok: false, error: 'Tarkib muzlatilgan (Roster Lock)! O‘zgartirish mumkin emas.' });
+      }
+      const team = state.teams.find((t) => t.id === body.team_id);
+      if (!team) {
+        return sendJson(res, 404, { ok: false, error: 'Jamoa topilmadi.' });
+      }
+      if (body.action === 'add') {
+        if (team.members.length >= state.tournament.max_players) {
+          return sendJson(res, 400, { ok: false, error: `Maksimal o‘yinchilar soni (${state.tournament.max_players}) to‘lgan.` });
+        }
+        const nickname = String(body.nickname || '').trim();
+        const gameId = String(body.game_id || '').trim();
+        const role = String(body.role || 'O‘yinchi').trim();
+        if (!nickname || !gameId) {
+          return sendJson(res, 400, { ok: false, error: 'Nikneym va Game ID kiritilishi shart.' });
+        }
+        team.members.push({
+          id: 'm-' + Date.now(),
+          nickname,
+          game_id: gameId,
+          role,
+          is_sub: Boolean(body.is_sub)
+        });
+        addAudit(state, team.captain_name, 'CAPTAIN', `"${team.name}" tarkibiga ${nickname} (${gameId}) qo‘shildi.`);
+      } else if (body.action === 'remove') {
+        if (team.members.length <= state.tournament.min_players) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: `Tarkibda kamida ${state.tournament.min_players} nafar o‘yinchi qolishi shart!`
+          });
+        }
+        const removed = team.members.find((m) => m.id === body.member_id);
+        team.members = team.members.filter((m) => m.id !== body.member_id);
+        addAudit(state, team.captain_name, 'CAPTAIN', `"${team.name}" tarkibidan ${removed ? removed.nickname : 'o‘yinchi'} chiqarildi.`);
+      }
+      saveState(state);
+      return sendJson(res, 200, { ok: true, team });
+    }
+
+    // 6. ADMIN: UPDATE TOURNAMENT SETTINGS
+    if (method === 'POST' && pathname === '/api/admin/tournament') {
+      const body = await readBody(req);
+      const state = loadState();
+      if (body.title !== undefined) state.tournament.title = String(body.title).trim() || state.tournament.title;
+      if (body.game !== undefined) state.tournament.game = String(body.game).trim() || state.tournament.game;
+      if (body.reg_deadline !== undefined) state.tournament.reg_deadline = String(body.reg_deadline);
+      if (body.min_players !== undefined) state.tournament.min_players = Math.max(1, Number(body.min_players) || 5);
+      if (body.max_players !== undefined) state.tournament.max_players = Math.max(state.tournament.min_players, Number(body.max_players) || 6);
+      if (body.roster_locked !== undefined) state.tournament.roster_locked = Boolean(body.roster_locked);
+
+      addAudit(
+        state,
+        body.actor || 'Admin',
+        'ORGANIZER',
+        `Turnir sozlamalari yangilandi (Roster Lock: ${state.tournament.roster_locked ? 'YOQILGAN' : 'OCHIQ'}).`
+      );
+      saveState(state);
+      return sendJson(res, 200, { ok: true, tournament: state.tournament, message: 'Turnir sozlamalari saqlandi!' });
+    }
+
+    // 7. ADMIN: TEAM MODERATION (APPROVE / REJECT / DELETE / ADD)
+    if (method === 'POST' && pathname === '/api/admin/teams') {
+      const body = await readBody(req);
+      const state = loadState();
+      const action = body.action;
+
+      if (action === 'status') {
+        const team = state.teams.find((t) => t.id === body.team_id);
+        if (!team) return sendJson(res, 404, { ok: false, error: 'Jamoa topilmadi.' });
+        const newStatus = body.status;
+        if (newStatus === 'APPROVED' && team.status !== 'APPROVED') {
+          const approvedCount = state.teams.filter((t) => t.status === 'APPROVED').length;
+          if (approvedCount >= 8) {
+            return sendJson(res, 400, {
+              ok: false,
+              error: 'Turnir setkasi 8 ta jamoaga mo‘ljallangan! Avval boshqa jamoani rad eting.'
+            });
+          }
+        }
+        team.status = newStatus;
+        addAudit(state, body.actor || 'Admin', 'ORGANIZER', `"${team.name}" jamoasi holati o‘zgartirildi: ${newStatus}.`);
+      } else if (action === 'delete') {
+        const team = state.teams.find((t) => t.id === body.team_id);
+        if (!team) return sendJson(res, 404, { ok: false, error: 'Jamoa topilmadi.' });
+        const inMatch = state.matches.some((m) => m.team1_id === team.id || m.team2_id === team.id);
+        if (inMatch && team.status === 'APPROVED') {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Setkada qatnashayotgan jamoani o‘chirishdan oldin uni rad eting va setkani qayta tuzing.'
+          });
+        }
+        state.teams = state.teams.filter((t) => t.id !== team.id);
+        addAudit(state, body.actor || 'Admin', 'ORGANIZER', `"${team.name}" jamoasi ro‘yxatdan o‘chirildi.`);
+      } else if (action === 'create') {
+        const name = String(body.name || '').trim();
+        const tag = String(body.tag || '').trim().toUpperCase().slice(0, 4) || 'PRO';
+        const captain = String(body.captain_name || 'Sardor').trim();
+        if (!name) return sendJson(res, 400, { ok: false, error: 'Jamoa nomini kiriting.' });
+        const approvedCount = state.teams.filter((t) => t.status === 'APPROVED').length;
+        const status = approvedCount < 8 ? 'APPROVED' : 'PENDING';
+        const newTeam = {
+          id: 'team-' + Date.now(),
+          name,
+          tag,
+          captain_name: captain,
+          captain_email: `${tag.toLowerCase()}@nexus.uz`,
+          status,
+          seed: state.teams.length + 1,
+          members: [
+            { id: 'm-' + Date.now() + '-1', nickname: `${tag}_Cap`, game_id: 'STEAM_0:1:50001', role: 'Sardor', is_sub: false },
+            { id: 'm-' + Date.now() + '-2', nickname: `${tag}_Awp`, game_id: 'STEAM_0:0:50002', role: 'AWPer', is_sub: false },
+            { id: 'm-' + Date.now() + '-3', nickname: `${tag}_Entry`, game_id: 'STEAM_0:1:50003', role: 'Entry', is_sub: false },
+            { id: 'm-' + Date.now() + '-4', nickname: `${tag}_Supp`, game_id: 'STEAM_0:0:50004', role: 'Support', is_sub: false },
+            { id: 'm-' + Date.now() + '-5', nickname: `${tag}_Lurk`, game_id: 'STEAM_0:1:50005', role: 'Lurker', is_sub: false }
+          ]
+        };
+        state.teams.push(newTeam);
+        addAudit(state, body.actor || 'Admin', 'ORGANIZER', `Admin tomonidan yangi jamoa qo‘shildi: "${name}" (${status}).`);
+      }
+
+      saveState(state);
+      return sendJson(res, 200, { ok: true, message: 'Jamoalar ro‘yxati yangilandi.' });
+    }
+
+    // 8. ADMIN: GENERATE / SHUFFLE BRACKET
+    if (method === 'POST' && pathname === '/api/admin/bracket/generate') {
+      const body = await readBody(req);
+      const state = loadState();
+      buildBracketFromApproved(state, Boolean(body.shuffle));
+      state.tournament.roster_locked = true;
+      addAudit(
+        state,
+        body.actor || 'Admin',
+        'ORGANIZER',
+        `8 ta tasdiqlangan jamoadan yangi turnir setkasi (${body.shuffle ? 'tasodifiy qur’a' : 'tartib bo‘yicha'}) yaratildi va tarkiblar muzlatildi.`
+      );
+      saveState(state);
+      return sendJson(res, 200, { ok: true, message: 'Turnir setkasi muvaffaqiyatli yaratildi!' });
+    }
+
+    // 9. ADMIN: UPDATE MATCH SCHEDULE / STATUS OR OVERRIDE SCORE
+    if (method === 'POST' && pathname === '/api/admin/matches/update') {
+      const body = await readBody(req);
+      const state = loadState();
+      const match = state.matches.find((m) => m.id === body.match_id);
+      if (!match) return sendJson(res, 404, { ok: false, error: 'Uchrashuv topilmadi.' });
+
+      if (body.mode === 'schedule') {
+        if (body.scheduled_at) match.scheduled_at = String(body.scheduled_at).trim();
+        if (body.status && ['LIVE', 'UPCOMING', 'WAITING'].includes(body.status)) {
+          match.status = body.status;
+        }
+        addAudit(state, body.actor || 'Admin', 'ORGANIZER', `${match.id} vaqti/holati yangilandi: ${match.scheduled_at} (${match.status}).`);
+      } else if (body.mode === 'override_score') {
+        if (!match.team1_id || !match.team2_id) {
+          return sendJson(res, 400, { ok: false, error: 'Jamoalar hali bu bosqichga chiqmagan.' });
+        }
+        const s1 = Number(body.score1);
+        const s2 = Number(body.score2);
+        if (!isValidBo3Score(s1, s2)) {
+          return sendJson(res, 400, { ok: false, error: 'Bo3 formatida faqat 2:0, 2:1, 0:2 yoki 1:2 hisoblari kiritiladi!' });
+        }
+        applyMatchResult(state, match, s1, s2, body.actor || 'Admin', 'ORGANIZER', true);
+      }
+
+      saveState(state);
+      return sendJson(res, 200, { ok: true, message: `${match.id} muvaffaqiyatli yangilandi!` });
+    }
+
+    // 10. ADMIN: ADD REFEREE
+    if (method === 'POST' && pathname === '/api/admin/referees') {
+      const body = await readBody(req);
+      const state = loadState();
+      const name = String(body.name || '').trim();
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!name || !email) {
+        return sendJson(res, 400, { ok: false, error: 'Hakam ismi va emailini kiriting.' });
+      }
+      if (state.users.some((u) => u.email.toLowerCase() === email)) {
+        return sendJson(res, 400, { ok: false, error: 'Bu email allaqachon ro‘yxatdan o‘tgan.' });
+      }
+      state.users.push({
+        id: 'u-ref-' + Date.now(),
+        name: `${name} (Hakam)`,
+        email,
+        password: String(body.password || 'hakam123'),
+        role: 'REFEREE'
+      });
+      addAudit(state, body.actor || 'Admin', 'ORGANIZER', `Yangi hakam tayinlandi: ${name} (${email}).`);
+      saveState(state);
+      return sendJson(res, 200, { ok: true, message: 'Yangi hakam qo‘shildi!' });
+    }
+
+    // 11. ADMIN: ONE-CLICK DEMO RESET
+    if (method === 'POST' && pathname === '/api/admin/reset') {
+      const body = await readBody(req);
+      const fresh = createDefaultState();
+      addAudit(fresh, body.actor || 'Admin', 'ORGANIZER', 'Tizim bir bosishda Demo boshlang‘ich holatiga qaytarildi.');
+      saveState(fresh);
+      return sendJson(res, 200, { ok: true, message: 'Demo holatiga qaytarildi! QF-1 (2:1) sinovi uchun tayyor.' });
+    }
+
+    // STATIC FILES
+    if (method === 'GET') {
+      return serveStatic(req, res, pathname);
+    }
+
+    return sendJson(res, 404, { ok: false, error: 'Endpoint topilmadi' });
+  } catch (err) {
+    return sendJson(res, 500, { ok: false, error: err.message || 'Server xatosi' });
+  }
+}
+
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, () => {
+    console.log(`NEXUS Esports P02 ishga tushdi: http://localhost:${PORT}`);
+  });
+}
+
+module.exports = handleRequest;

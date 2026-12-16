@@ -1,0 +1,392 @@
+{
+  "users": [
+    {
+      "id": "u_admin",
+      "name": "Aziz Tashkilotchi",
+      "username": "admin",
+      "password": "admin123",
+      "role": "organizer"
+    },
+    {
+      "id": "u_ref",
+      "name": "Jasur Hakam",
+      "username": "referee",
+      "password": "ref123",
+      "role": "referee"
+    },
+    {
+      "id": "u_cap1",
+      "name": "Sardor 1",
+      "username": "sardor1",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team1"
+    },
+    {
+      "id": "u_cap2",
+      "name": "Sardor 2",
+      "username": "sardor2",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team2"
+    },
+    {
+      "id": "u_cap3",
+      "name": "Sardor 3",
+      "username": "sardor3",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team3"
+    },
+    {
+      "id": "u_cap4",
+      "name": "Sardor 4",
+      "username": "sardor4",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team4"
+    },
+    {
+      "id": "u_cap5",
+      "name": "Sardor 5",
+      "username": "sardor5",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team5"
+    },
+    {
+      "id": "u_cap6",
+      "name": "Sardor 6",
+      "username": "sardor6",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team6"
+    },
+    {
+      "id": "u_cap7",
+      "name": "Sardor 7",
+      "username": "sardor7",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team7"
+    },
+    {
+      "id": "u_cap8",
+      "name": "Sardor 8",
+      "username": "sardor8",
+      "password": "team123",
+      "role": "captain",
+      "teamId": "team8"
+    }
+  ],
+  "teams": [
+    {
+      "id": "team1",
+      "name": "NEXUS",
+      "tag": "NEX",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap1",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_42df0fccba",
+          "name": "Player 1A",
+          "nickname": "NEXUS_A"
+        },
+        {
+          "id": "pl_eb123d95ec",
+          "name": "Player 1B",
+          "nickname": "NEXUS_B"
+        },
+        {
+          "id": "pl_0f2a138672",
+          "name": "Player 1C",
+          "nickname": "NEXUS_C"
+        },
+        {
+          "id": "pl_085f3b2097",
+          "name": "Player 1D",
+          "nickname": "NEXUS_D"
+        },
+        {
+          "id": "pl_9f5f2b32dc",
+          "name": "Player 1E",
+          "nickname": "NEXUS_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.596Z"
+    },
+    {
+      "id": "team2",
+      "name": "TITANS",
+      "tag": "TIT",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap2",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_226c7da98c",
+          "name": "Player 2A",
+          "nickname": "TITANS_A"
+        },
+        {
+          "id": "pl_9b77218990",
+          "name": "Player 2B",
+          "nickname": "TITANS_B"
+        },
+        {
+          "id": "pl_d3b55c5c2d",
+          "name": "Player 2C",
+          "nickname": "TITANS_C"
+        },
+        {
+          "id": "pl_daaf7e4101",
+          "name": "Player 2D",
+          "nickname": "TITANS_D"
+        },
+        {
+          "id": "pl_76914495d5",
+          "name": "Player 2E",
+          "nickname": "TITANS_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    },
+    {
+      "id": "team3",
+      "name": "PHOENIX",
+      "tag": "PHO",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap3",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_5d67ce91d9",
+          "name": "Player 3A",
+          "nickname": "PHOENIX_A"
+        },
+        {
+          "id": "pl_afca6b039f",
+          "name": "Player 3B",
+          "nickname": "PHOENIX_B"
+        },
+        {
+          "id": "pl_24c590ca67",
+          "name": "Player 3C",
+          "nickname": "PHOENIX_C"
+        },
+        {
+          "id": "pl_ea1ab4dd5a",
+          "name": "Player 3D",
+          "nickname": "PHOENIX_D"
+        },
+        {
+          "id": "pl_99bf99a1f7",
+          "name": "Player 3E",
+          "nickname": "PHOENIX_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    },
+    {
+      "id": "team4",
+      "name": "VORTEX",
+      "tag": "VOR",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap4",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_6d8dc72c89",
+          "name": "Player 4A",
+          "nickname": "VORTEX_A"
+        },
+        {
+          "id": "pl_a89f684a79",
+          "name": "Player 4B",
+          "nickname": "VORTEX_B"
+        },
+        {
+          "id": "pl_315f523cc5",
+          "name": "Player 4C",
+          "nickname": "VORTEX_C"
+        },
+        {
+          "id": "pl_904657a30b",
+          "name": "Player 4D",
+          "nickname": "VORTEX_D"
+        },
+        {
+          "id": "pl_49fd98bcb1",
+          "name": "Player 4E",
+          "nickname": "VORTEX_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    },
+    {
+      "id": "team5",
+      "name": "SHADOW",
+      "tag": "SHA",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap5",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_75e3a5df04",
+          "name": "Player 5A",
+          "nickname": "SHADOW_A"
+        },
+        {
+          "id": "pl_be08fb7b34",
+          "name": "Player 5B",
+          "nickname": "SHADOW_B"
+        },
+        {
+          "id": "pl_6a0651746a",
+          "name": "Player 5C",
+          "nickname": "SHADOW_C"
+        },
+        {
+          "id": "pl_b7f6e27f28",
+          "name": "Player 5D",
+          "nickname": "SHADOW_D"
+        },
+        {
+          "id": "pl_a5e1d9b4cc",
+          "name": "Player 5E",
+          "nickname": "SHADOW_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    },
+    {
+      "id": "team6",
+      "name": "WOLVES",
+      "tag": "WOL",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap6",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_cf3de5d5bf",
+          "name": "Player 6A",
+          "nickname": "WOLVES_A"
+        },
+        {
+          "id": "pl_1981a769dc",
+          "name": "Player 6B",
+          "nickname": "WOLVES_B"
+        },
+        {
+          "id": "pl_9b5ea7ec71",
+          "name": "Player 6C",
+          "nickname": "WOLVES_C"
+        },
+        {
+          "id": "pl_021de5dc06",
+          "name": "Player 6D",
+          "nickname": "WOLVES_D"
+        },
+        {
+          "id": "pl_ad63f75509",
+          "name": "Player 6E",
+          "nickname": "WOLVES_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    },
+    {
+      "id": "team7",
+      "name": "FALCONS",
+      "tag": "FAL",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap7",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_3b6632d0d2",
+          "name": "Player 7A",
+          "nickname": "FALCONS_A"
+        },
+        {
+          "id": "pl_14ffe148f4",
+          "name": "Player 7B",
+          "nickname": "FALCONS_B"
+        },
+        {
+          "id": "pl_9aab846aef",
+          "name": "Player 7C",
+          "nickname": "FALCONS_C"
+        },
+        {
+          "id": "pl_d161a82bbf",
+          "name": "Player 7D",
+          "nickname": "FALCONS_D"
+        },
+        {
+          "id": "pl_97e2e4e9a6",
+          "name": "Player 7E",
+          "nickname": "FALCONS_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    },
+    {
+      "id": "team8",
+      "name": "DRAGONS",
+      "tag": "DRA",
+      "game": "Counter-Strike 2",
+      "captainId": "u_cap8",
+      "status": "approved",
+      "members": [
+        {
+          "id": "pl_8c39eed442",
+          "name": "Player 8A",
+          "nickname": "DRAGONS_A"
+        },
+        {
+          "id": "pl_a4c13cd456",
+          "name": "Player 8B",
+          "nickname": "DRAGONS_B"
+        },
+        {
+          "id": "pl_cbda1622f8",
+          "name": "Player 8C",
+          "nickname": "DRAGONS_C"
+        },
+        {
+          "id": "pl_d9bc0d50aa",
+          "name": "Player 8D",
+          "nickname": "DRAGONS_D"
+        },
+        {
+          "id": "pl_9747d5e18c",
+          "name": "Player 8E",
+          "nickname": "DRAGONS_E"
+        }
+      ],
+      "createdAt": "2026-12-16T07:33:21.597Z"
+    }
+  ],
+  "tournament": {
+    "id": "cup_2026",
+    "name": "NEXUS Championship 2026",
+    "game": "Counter-Strike 2",
+    "description": "NEXUS Esports demo turniri. 8 ta jamoa, single-elimination format.",
+    "status": "registration",
+    "registrationDeadline": "2026-12-30",
+    "teamSize": 5,
+    "organizer": "NEXUS Esports",
+    "prize": "5 000 000 so'm"
+  },
+  "matches": [],
+  "audit": [
+    {
+      "id": "log_80f23a05ab",
+      "action": "Demo ma'lumotlar yaratildi",
+      "by": "Tizim",
+      "at": "2026-12-16T07:33:21.597Z"
+    }
+  ]
+}
