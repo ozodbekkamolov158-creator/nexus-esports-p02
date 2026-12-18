@@ -1,7 +1,6 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-
 const PORT = process.env.PORT || 3000;
 const IS_VERCEL = Boolean(process.env.VERCEL || process.env.NOW_REGION);
 const DB_PATH = IS_VERCEL
@@ -654,10 +653,12 @@ async function handleRequest(req, res) {
       }
       const s1 = Number(body.score1);
       const s2 = Number(body.score2);
-      if (!isValidBo3Score(s1, s2)) {
+     // B01 biznes qoida: faqat butun sonli Bo3 g'oliblik hisoblari (2:0, 2:1, 0:2, 1:2) qabul qilinadi
+      if (!Number.isInteger(s1) || !Number.isInteger(s2) || !isValidBo3Score(s1, s2)) {
         return sendJson(res, 400, {
           ok: false,
-          error: 'Bo3 formatida faqat 2:0, 2:1, 0:2 yoki 1:2 hisoblari tasdiqlanadi!'
+          error: 'Bo3 formatida faqat 2:0, 2:1, 0:2 yoki 1:2 hisoblari tasdiqlanadi!',
+          code: 'INVALID_BO3_SCORE'
         });
       }
       applyMatchResult(state, match, s1, s2, body.actor || 'Hakam', 'REFEREE', false);
