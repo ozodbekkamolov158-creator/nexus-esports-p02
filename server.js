@@ -640,20 +640,26 @@ async function handleRequest(req, res) {
         }
       });
     }
-
-    if (method === 'POST' && pathname === '/api/matches/confirm') {
+if (method === 'POST' && pathname === '/api/matches/confirm') {
       const body = await readBody(req);
       const state = loadState();
       const match = state.matches.find((m) => m.id === body.match_id);
       if (!match) {
-        return sendJson(res, 404, { ok: false, error: 'Uchrashuv topilmadi.' });
+        return sendJson(res, 404, { ok: false, error: 'Uchrashuv topilmadi.', code: 'MATCH_NOT_FOUND' });
       }
       if (!match.team1_id || !match.team2_id) {
-        return sendJson(res, 400, { ok: false, error: 'Ikkala jamoa ham aniqlanmaguncha hisob kiritib bo‘lmaydi.' });
+        return sendJson(res, 400, { ok: false, error: 'Ikkala jamoa ham aniqlanmaguncha hisob kiritib bo‘lmaydi.', code: 'TEAMS_NOT_READY' });
+      }
+      if (match.status === 'CONFIRMED') {
+        return sendJson(res, 409, {
+          ok: false,
+          error: 'Bu uchrashuv natijasi allaqachon tasdiqlangan.',
+          code: 'ALREADY_CONFIRMED'
+        });
       }
       const s1 = Number(body.score1);
       const s2 = Number(body.score2);
-     // B01 biznes qoida: faqat butun sonli Bo3 g'oliblik hisoblari (2:0, 2:1, 0:2, 1:2) qabul qilinadi
+      // B01 biznes qoida: faqat butun sonli Bo3 g'oliblik hisoblari (2:0, 2:1, 0:2, 1:2) qabul qilinadi
       if (!Number.isInteger(s1) || !Number.isInteger(s2) || !isValidBo3Score(s1, s2)) {
         return sendJson(res, 400, {
           ok: false,
@@ -661,6 +667,16 @@ async function handleRequest(req, res) {
           code: 'INVALID_BO3_SCORE'
         });
       }
+      applyMatchResult(state, match, s1, s2, body.actor || 'Hakam', 'REFEREE', false);
+      saveState(state);
+      return sendJson(res, 200, {
+        ok: true,
+        code: 'CONFIRMED',
+        match_id: match.id,
+        winner_id: match.winner_id,
+        message: `${match.id} natijasi (${s1}:${s2}) tasdiqlandi!`
+      });
+    }
       applyMatchResult(state, match, s1, s2, body.actor || 'Hakam', 'REFEREE', false);
       saveState(state);
       return sendJson(res, 200, { ok: true, message: `${match.id} natijasi (${s1}:${s2}) tasdiqlandi!` });
