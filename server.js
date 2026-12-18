@@ -677,10 +677,6 @@ if (method === 'POST' && pathname === '/api/matches/confirm') {
         message: `${match.id} natijasi (${s1}:${s2}) tasdiqlandi!`
       });
     }
-      applyMatchResult(state, match, s1, s2, body.actor || 'Hakam', 'REFEREE', false);
-      saveState(state);
-      return sendJson(res, 200, { ok: true, message: `${match.id} natijasi (${s1}:${s2}) tasdiqlandi!` });
-    }
 
     if (method === 'POST' && pathname === '/api/teams/register') {
       const body = await readBody(req);
