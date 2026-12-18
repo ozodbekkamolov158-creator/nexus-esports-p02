@@ -4,7 +4,6 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const handleRequest = require('../server.js');
-
 function invokeApi(method, path, payload = null) {
   return new Promise((resolve, reject) => {
     const server = http.createServer(handleRequest);
