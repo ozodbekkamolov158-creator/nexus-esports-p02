@@ -11,4 +11,4 @@
 - **Admin (`/admin`):** `admin@nexus.uz` / `admin123`
 - **Hakam (Referee):** `hakam@nexus.uz` / `hakam123`
 - **Sardor (Tashkent Wolves):** `sardor@nexus.uz` / `sardor123`
-docs: add B01 Bo3 score rule and test command to README
+
