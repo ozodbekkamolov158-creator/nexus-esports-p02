@@ -4,7 +4,8 @@
   "description": "NEXUS Esports — Matchday Stadium UI + Kibersport turnirlarini boshqarish platformasi (P02)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/bracket.test.mjs"
   },
   "engines": {
     "node": ">=18.0.0"
