@@ -11,4 +11,8 @@
 - **Admin (`/admin`):** `admin@nexus.uz` / `admin123`
 - **Hakam (Referee):** `hakam@nexus.uz` / `hakam123`
 - **Sardor (Tashkent Wolves):** `sardor@nexus.uz` / `sardor123`
-
+## Demo va texnik ma'lumotlar
+- **Versiya:** `v2.2.0` (demo commit: `3a991db`)
+- **Jonli demo:** https://nexus-esports-p02.vercel.app
+- **Ishga tushirish:** `npm start`
+- **Avtomatik test:** `node tests/bracket.test.mjs`
